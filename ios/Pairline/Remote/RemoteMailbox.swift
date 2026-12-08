@@ -5,9 +5,9 @@ import Foundation
 /// writes sealed records for the bridge, and subscribes to the alert mailbox (a push its notification service
 /// extension may change: it unseals the record and shows it) and the quiet one (a silent push).
 ///
-/// Two backends with the same records: the user's private database (zones), which is the design, and the public
-/// database (a `mailbox` field on each record, readable only by the iCloud user who wrote it), which debug builds use
-/// while D-092's question to Apple is open.
+/// Two backends with the same records: the public database (a `mailbox` field on each record, readable only by the
+/// iCloud user who wrote it), which the app uses, and the user's private database (zones), D-092's first design, which
+/// Apple refuses to the bridge's web auth tokens from this iPhone (D-108) and so goes unused.
 struct RemoteMailbox {
     typealias Backend = RemoteInvitation.Backend
 

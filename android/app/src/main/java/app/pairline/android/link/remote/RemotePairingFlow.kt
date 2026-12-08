@@ -190,7 +190,7 @@ class RemotePairingFlow(
         /** iCloud refused the invitation's token. */
         TOKEN_REJECTED,
 
-        /** Apple refuses this account's private database to web clients. */
+        /** Apple refuses the private database to web auth tokens the iPhone minted (D-108). */
         ICLOUD_REFUSED,
 
         /** The iPhone's answer failed a check (or two different answers came). */

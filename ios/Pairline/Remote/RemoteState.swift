@@ -1,8 +1,8 @@
 import Foundation
 
-/// Remote mode ("Cloud mode", D-092) runs in test builds only for now, on the public CloudKit backend, while Apple
-/// looks into the private database: debug builds in CloudKit's Development environment, and TestFlight builds in
-/// Production. The App Store build shows and does nothing of it.
+/// Remote mode ("Cloud mode", D-092) runs on the public CloudKit backend (D-108: Apple refuses the private database to
+/// web auth tokens from the iPhone), and in test builds only for now: debug builds in CloudKit's Development
+/// environment, and TestFlight builds in Production. The App Store build shows and does nothing of it.
 ///
 /// A TestFlight build is one archived with the `PAIRLINE_CLOUD_TESTFLIGHT` compilation condition (docs/RELEASING.md)
 /// and running from TestFlight (a sandbox receipt). The condition keeps Cloud mode out of every other Release build:

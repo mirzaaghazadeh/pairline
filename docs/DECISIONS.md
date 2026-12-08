@@ -2061,3 +2061,34 @@ missing capability.
 - **The iPhone's prompt** is an alert once per paired bridge (remembered in its preferences by the bridge's device
   id, only after the user answers), never in demo mode, during pairing or during a call.
 - All four languages; PROTOCOL.md (`status.talk`, `talk.setup`); no new permission, data flow or dependency.
+
+### D-108 — Cloud mode stays on the public database: Apple says the iPhone's web tokens can't open the private one (2026-12-08)
+
+Apple Developer Technical Support answered D-092's question (Case-ID 23765312, issue #4). **Supersedes D-092's "the
+shipping design stays the private database"**, and D-102's note that the private database would move the bridge's
+requests to each user's own iCloud.
+
+- **Apple's answer: as designed.** Zones and records in a CloudKit private database are encrypted with PCS (Private
+  Cloud Storage) service keys, so a web service request has to carry the PCS information for the server to decrypt
+  and encrypt them. A web auth token from Apple's web sign-in normally holds it; a token from
+  `CKFetchWebAuthTokenOperation` doesn't, so the server answers `ACCESS_DENIED`. The public database isn't encrypted
+  with PCS keys, which is why the same token works there. Apple's route to the private database for a web client is
+  the web sign-in ("Getting the Web Authentication Token" in the archived CloudKit Web Services reference).
+- **Why not the web sign-in:** the user would sign in with their Apple ID in a browser (on the Android phone, or on
+  the iPhone, which hands the token over), and by Apple's archived reference a sign-in token lasts 30 minutes, or 2
+  weeks with "Keep me signed in". A bridge left at home would lose its mailbox whenever that lapsed, until the user
+  signed in again. Phase 0's one try with a web sign-in token also got HTTP 401 `AUTHENTICATION_FAILED` on the private
+  database (D-092), which would need more work with Apple before it could be relied on.
+- **The maintainer's decision:** Cloud mode uses the public database for good, as test builds already do (D-092) and
+  as the App Store build was to do if Apple hadn't answered (the maintainer, issue #4, 2026-11-27). Each record stays
+  sealed end to end, readable through CloudKit only by the iCloud account that wrote it, and deleted once handled.
+  What differs from the private database is who can see the sealed records: they sit in Pairline's container, so
+  Pairline's developer account can see in Apple's CloudKit console that records exist, their sizes and times and a
+  random per-container id of the iCloud account that wrote them, never what's in them (PRIVACY.md now says so).
+- **What follows:**
+  - When Cloud mode ships in the App Store build is its own release step; until then D-092's test builds keep it.
+  - The bridge's requests count against Pairline's container's public-database quota, not the user's iCloud (D-102
+    already watches this in CloudKit Dashboard › Telemetry).
+  - The private backend's code (zones, `backend: "private"` in `remote.config`, the bridge's `PrivateDatabaseRefused`)
+    stays, unused: no iPhone asks for it. No wire change and no protocol version bump.
+  - PRIVACY.md, PROTOCOL.md, RELEASING.md and the code's comments no longer wait for Apple; issue #4 is closed.

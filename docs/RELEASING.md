@@ -120,8 +120,8 @@ release note names the git tag and commit (`ios-v<version>`).
 
 ### A TestFlight build with Cloud mode (D-092)
 
-Until Apple's private database works for Cloud mode, only test builds have it. A build for TestFlight testers gets it
-by archiving with one extra compilation condition:
+Until Cloud mode ships in the App Store build (on the public database, D-108), only test builds have it. A build for
+TestFlight testers gets it by archiving with one extra compilation condition:
 
 ```sh
 xcodebuild -scheme Pairline -configuration Release -destination 'generic/platform=iOS' \

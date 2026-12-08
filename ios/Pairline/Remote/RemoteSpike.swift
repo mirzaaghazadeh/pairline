@@ -15,7 +15,7 @@ import UserNotifications
 /// iPhone's system log can time the pushes. `-PairlineRemoteSpike clear` removes the subscriptions, the zones and the
 /// files. `-PairlineRemoteSpikeAPIToken <token>` mints the tokens with another API token (a build signed for iCloud
 /// Production needs the Production one). Each step is also written to `remote-spike-status.txt`, without secrets.
-/// `-PairlineRemoteSpike public` tries the public database instead (D-092, while Apple looks into the private one):
+/// `-PairlineRemoteSpike public` tries the public database instead (the private one refuses these tokens, D-108):
 /// a random mailbox ID in `remote-spike-mailbox.txt` and a query subscription on it.
 enum RemoteSpike {
     static let subscriptionIDs = ["to-phone-db": "db", "to-phone-zone": "zone", "to-phone-query": "query"]

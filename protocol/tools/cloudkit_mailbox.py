@@ -3,6 +3,8 @@
 
 Talks only to CloudKit Web Services (api.apple-cloudkit.com, and Apple's webcourier long-poll host for the
 `webcourier` command), on the private database of the iCloud user whose iPhone minted the web auth token.
+Apple refuses the private database to such tokens by design (they carry no PCS keys, D-108), so the apps use the
+public database; this Phase 0 tool keeps both.
 
 Configuration lives outside the repo:
   ~/.config/pairline/cloudkit-development.env   CK_CONTAINER, CK_ENVIRONMENT, CK_API_TOKEN (mode 600)

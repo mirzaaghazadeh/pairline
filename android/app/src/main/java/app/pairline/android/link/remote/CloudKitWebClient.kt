@@ -46,7 +46,7 @@ class CloudKitWebClient(
     /** The token is missing or no longer accepted: the iPhone has to send a fresh one (`remote.token`). */
     class TokenRejected(val status: Int) : IOException("web auth token rejected ($status)")
 
-    /** Apple refuses this account's private database to web clients (D-092). */
+    /** Apple refuses the private database to web auth tokens the iPhone minted (D-108); no iPhone asks for it. */
     class PrivateDatabaseRefused : IOException("private database refused")
 
     class ServerError(val status: Int, val code: String?) : IOException("CloudKit $status ${code ?: ""}".trim())

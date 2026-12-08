@@ -89,10 +89,13 @@ Any change that adds or changes a data flow or permission must update this file 
 ### Cloud mode (opt-in; remote mode in the code, D-092, D-094)
 
 Off until you turn it on (on the iPhone: in Settings, when it's offered right after pairing, or by pairing over the
-internet). There is no Pairline server: "cloud" here means your own iCloud. Until Apple answers D-092's question about the
-private database, it exists in test builds only (debug builds, and TestFlight builds made for it) and uses the app's
-public CloudKit database, where each record is readable only by the iCloud account that wrote it; the design, and App
-Store builds once it ships there, use your private iCloud database.
+internet). There is no Pairline server: "cloud" here means your own iCloud. For now it exists in test builds only
+(debug builds, and TestFlight builds made for it). It uses Pairline's public CloudKit database, where each record is
+readable through CloudKit only by the iCloud account that wrote it (Apple doesn't let the Android phone reach your
+private iCloud database with a token from the iPhone, D-108). Because the records sit in Pairline's container,
+Pairline's developer account can see in Apple's CloudKit console that sealed records exist, their sizes and times and
+a random id of the iCloud account that wrote them (one only Pairline's container uses); never what's in them, which
+only your two phones can unlock.
 
 | Data | Leaves the device? | Goes to | Stored where | How long |
 |------|--------------------|---------|--------------|----------|

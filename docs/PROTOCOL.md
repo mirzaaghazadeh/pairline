@@ -639,10 +639,11 @@ There are three mailboxes: **B→R alert** (things the user should see: an SMS, 
 (everything else: status, delivery reports, the bridge's address) and **R→B**. A mailbox id is 16 random bytes as
 32 lowercase hex digits, chosen by R.
 
-- **Private backend** (the design): the user's private database, zones `ToPhone` (alert), `ToPhoneQuiet` and
-  `ToBridge`.
-- **Public backend** (debug builds while D-092's question to Apple is open): the public database's default zone; a
-  record's `mailbox` names its mailbox, and only the iCloud user who wrote a record can read it.
+- **Public backend** (what both apps use, D-108): the public database's default zone; a record's `mailbox` names its
+  mailbox, and only the iCloud user who wrote a record can read it.
+- **Private backend** (D-092's first design, unused): the user's private database, zones `ToPhone` (alert),
+  `ToPhoneQuiet` and `ToBridge`. Apple refuses it to web auth tokens from `CKFetchWebAuthTokenOperation`, which carry
+  none of the private database's PCS keys (HTTP 403 `ACCESS_DENIED`), so no R sends `backend: "private"`.
 
 R subscribes to its two mailboxes: the alert one with an alert push that its notification service extension may
 modify (it unseals the record and shows the message or rings the call), the quiet one with a silent push. B can't

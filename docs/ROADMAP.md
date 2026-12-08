@@ -233,7 +233,8 @@ Apple (the user's own iCloud) and the two phones take part. Built on the `remote
       (`protocol/tools/router_check.py`)
 - [x] Phase 0: CloudKit container, API and management tokens; a record written through CloudKit Web Services from a
       non-Apple client wakes a suspended iPhone; delay measured (public database, median 1.6 s; the private
-      database is refused on the maintainer's account, asked Apple, D-092)
+      database is refused on the maintainer's account, asked Apple, D-092; Apple: by design, so Cloud mode stays on
+      the public database, D-108)
 - [x] Phase 0: notification-filtering entitlement requested (2026-11-26, Apple request ID Q7U98356ZR)
 - [x] Production schema deployed (2026-11-26); Cloud mode in TestFlight builds on the public database in Production,
       release Android bridges accept it (D-092)
