@@ -4,7 +4,7 @@ Everything the App Store product page needs, kept as source so it can be regener
 
 | Path | What |
 |------|------|
-| `slides.html` | The 7 screenshot slides (headline, subtitle, the real app screen in a device frame), copy in EN/AR/TR; `#device=ipad` and `#device=duo` lay the same slides out for iPad 13-inch and iPhone Duo |
+| `slides.html` | The 8 screenshot slides (headline, subtitle, the real app screen in a device frame), copy in EN/AR/TR; `#device=ipad` and `#device=duo` lay the same slides out for iPad 13-inch and iPhone Duo |
 | `iap.html` | Promotional images for the two in-app purchases (1024 x 1024, no text, as Apple asks) |
 | `render.sh` | Renders everything into `out/` (git-ignored) with headless Chrome and ImageMagick |
 | `metadata/` | Name, subtitle, promotional text, description, keywords, URLs, categories, review notes (fastlane `deliver` layout) |
@@ -29,14 +29,23 @@ The app screens come from `docs/screenshots/ios/<lang>/` (captured on the iPhone
 ## Outputs
 
 - `out/en-US/`, `out/ar-SA/`, `out/tr/`: `large/` 1320 x 2868 ("iPhone with Dynamic Island, large display",
-  iPhone 18 Pro Max) and `medium/` 1206 x 2622 ("medium display", the size App Store Connect requires). Seven slides
-  each.
+  iPhone 18 Pro Max) and `medium/` 1206 x 2622 ("medium display", the size App Store Connect requires). Eight slides
+  each; slide N is `NN.png` in every folder.
 - `out/<locale>/ipad/`: 2064 x 2752 (iPad 13-inch, `APP_IPAD_PRO_3GEN_129`). `out/<locale>/duo/`: 2853 x 2007
   (iPhone Duo inner display, `APP_IPHONE_DUO`; required from April 2027 for apps built with the iOS 27.1 SDK or later,
-  and they add the "made for iPhone Duo" badge to the product page). Upload each with
+  and they add the "made for iPhone Duo" badge to the product page). A slide whose screen has no capture for that
+  device is left out with a warning: the Duo has no `10-cloud-mode` and no `09-privacy` yet (its old privacy screen
+  said nothing leaves the two phones, untrue since Cloud mode shipped), so `duo/` has six (no `04.png` or `07.png`);
+  `upload-custom-page.sh` skips them too. Upload each with
   `asc screenshots upload --app 6838659501 --version <v> --locale <locale> --path out/<locale>/<device> --device-type <type> --replace --confirm`.
 - Capturing: demo mode with `-PairlineMarketing` and the status bar at 9:41 (`xcrun simctl status_bar … override`).
+  Arabic with `-AppleLanguages "(ar)" -AppleLocale "ar_SA@numbers=latn"` (Western digits), Turkish `"(tr)"` / `tr_TR`.
+  `10-cloud-mode` is the Settings tab with `-PairlineDemoCloud` (debug builds: the demo bridge is reached through
+  Cloud mode's direct connection, "Cloud mode · straight to your home"); on iPad, "How Cloud mode works" is then
+  tapped open beside the list.
   The iPhone Duo screens are taken with the device open in Device Hub (`simctl io … screenshot --display=<inner>`).
+  The Duo needs its own simulator runtime (`com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4`): the plain
+  iOS 27.2 runtime lists the iPhone Duo as unsupported.
 - The App Store listing is in English, Arabic and Turkish only (D-033). Other app languages see the English page.
 - `out/iap/full.png`, `out/iap/trial.png`: the in-app purchase promotional images.
 
@@ -59,7 +68,9 @@ account). "Pairline" alone is taken on the App Store, so the store name is "Pair
 - **App icon:** comes from the build (`ios/Pairline/Resources/Assets.xcassets/AppIcon.appiconset`, no alpha channel).
 - **In-app purchases:** `app.pairline.ios.trial7day` "7-day Trial" (non-consumable, free) and `app.pairline.ios.full`
   "Pairline Full Access" (non-consumable, $9.99) (D-036). Each needs a review screenshot (use
-  `docs/screenshots/ios/en/03-paywall.png`); the promotional images are optional.
+  `docs/screenshots/ios/en/03-paywall.png`); the promotional images are optional. The Cloud mode purchases (D-110),
+  `app.pairline.ios.remote` and `app.pairline.ios.fullcloud`, use `docs/screenshots/ios/en/03-paywall-cloud.png`: the
+  paywall with "Add Cloud mode" on (`-PairlineAccess none -PairlineRemoteAccess none -PairlinePaywall`, then the switch).
 - **In-app events:** cards on the product page, in search and on the Today tab, for something new in the app (here
   only major updates; a price drop alone doesn't qualify). No code and no data flow: "Notify me" is sent by the App
   Store, and the counts stay in App Store Connect. `render.sh events`, then

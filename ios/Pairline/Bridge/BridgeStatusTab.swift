@@ -122,7 +122,7 @@ struct BridgeStatusTab: View {
     }
 
     private var transportSymbol: String {
-        if DebugSettings.marketingScreenshots { return "dot.radiowaves.left.and.right" }
+        if DebugSettings.marketingScreenshots, !bridge.isDirect { return "dot.radiowaves.left.and.right" }
         if shownTransports.contains(.wifi) { return "wifi" }
         switch shownTransports.first ?? .bluetooth {
         case .bluetooth: return "dot.radiowaves.left.and.right"
@@ -135,7 +135,7 @@ struct BridgeStatusTab: View {
 
     /// "Bluetooth", "Wi-Fi" or "Bluetooth + Wi-Fi" (PROTOCOL.md: both sessions can be up at once).
     private var transportName: Text {
-        if DebugSettings.marketingScreenshots { return Text("Bluetooth") }
+        if DebugSettings.marketingScreenshots, !bridge.isDirect { return Text("Bluetooth") }
         let kinds = shownTransports
         if kinds.contains(.bluetooth), kinds.contains(.wifi) { return Text("Bluetooth + Wi-Fi") }
         if kinds.contains(.tcp), kinds.contains(.wifi) { return Text(verbatim: "Debug TCP + Wi-Fi") }

@@ -57,7 +57,11 @@ for locale in $locales; do
     [[ " $have " == *" $type "* ]] && continue
     [[ -d $here/out/$locale/$folder ]] || { echo "$locale: no out/$locale/$folder, skipping $type" >&2; continue; }
     rm -rf $tmp/$type && mkdir -p $tmp/$type
-    i=1; for s in $order; do cp $here/out/$locale/$folder/$s.png $tmp/$type/$(printf "%02d" $i).png; (( i++ )); done
+    # A slide render.sh left out for this device (no capture of its screen there) is skipped.
+    i=1; for s in $order; do
+      [[ -f $here/out/$locale/$folder/$s.png ]] || continue
+      cp $here/out/$locale/$folder/$s.png $tmp/$type/$(printf "%02d" $i).png; (( i++ ))
+    done
     asc product-pages custom-pages localizations screenshot-sets upload --localization-id $loc --path $tmp/$type \
       --device-type $type --output json >/dev/null
     echo "$locale: $type screenshots uploaded"

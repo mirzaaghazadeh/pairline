@@ -158,7 +158,8 @@ struct ConnectionStatus {
 
     @MainActor
     static func of(_ bridge: BridgeController, cloudOn: Bool) -> ConnectionStatus {
-        if bridge.isDemo {
+        // Store screenshots (`-PairlineMarketing`) show the demo bridge's status as a real one's.
+        if bridge.isDemo, !DebugSettings.marketingScreenshots {
             return ConnectionStatus(title: Text("Demo bridge"), detail: nil, mood: .good)
         }
         switch bridge.phase {

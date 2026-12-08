@@ -93,11 +93,12 @@
   html.ipad header { top: 140px; left: 140px; right: 140px; height: 600px; gap: 38px; }
   html.ipad .eyebrow { font-size: 50px; padding: 16px 36px; }
   html.ipad h1 { font-size: 156px; }
-  html.ipad body[data-lang="ar"] h1 { font-size: 140px; }
+  /* Arabic's taller lines: a two-line title over a two-line subtitle would run into the iPad's frame. */
+  html.ipad body[data-lang="ar"] h1 { font-size: 140px; line-height: 1.2; }
   html.ipad body[data-lang="tr"] h1 { font-size: 144px; }
   html.ipad p.sub, html.duo p.sub { text-wrap: balance; }
   html.ipad p.sub { font-size: 62px; max-width: 1640px; }
-  html.ipad body[data-lang="ar"] p.sub { font-size: 58px; }
+  html.ipad body[data-lang="ar"] p.sub { font-size: 58px; line-height: 1.4; }
   html.ipad .device { top: 842px; width: 1352px; height: 1785px; padding: 26px; border-radius: 76px; }
   html.ipad .screen { width: 1300px; height: 1733px; border-radius: 50px; }
   html.ipad .island { display: none; }
@@ -149,6 +150,10 @@ const SLIDES = [
     en: ["One-time codes", "Codes in\none tap", "Verification codes are spotted and ready to copy."],
     ar: ["رموز التحقق", "الرموز\nبلمسة واحدة", "تُكتشف رموز التحقق وتصبح جاهزة للنسخ."],
     tr: ["Tek kullanımlık kodlar", "Kodlar\ntek dokunuşta", "Doğrulama kodları bulunur ve kopyalanmaya hazır olur."] },
+  { shot: "10-cloud-mode",
+    en: ["Cloud mode", "Away from home?\nStill connected", "Leave the Android phone at home. Texts, codes and calls reach you over the internet."],
+    ar: ["الوضع السحابي", "بعيد عن المنزل؟\nما زلت متصلًا", "اترك هاتف أندرويد في المنزل، وتصلك الرسائل والرموز والمكالمات عبر الإنترنت."],
+    tr: ["Bulut modu", "Evden uzakta mısınız?\nYine bağlısınız", "Android telefonu evde bırakın; mesajlar, kodlar ve aramalar internet üzerinden size ulaşır."] },
   { shot: "07-contacts",
     en: ["Contacts", "Your contacts\ncome along", "Contacts and call history, synced from your Android phone."],
     ar: ["جهات الاتصال", "جهات اتصالك\nمعك دائمًا", "جهات الاتصال وسجل المكالمات متزامنة من هاتف أندرويد."],
@@ -158,9 +163,9 @@ const SLIDES = [
     ar: ["الهاتف الوسيط", "الهاتف الوسيط\nفي لمحة", "البطارية والإشارة وكلتا الشريحتين، مباشرةً."],
     tr: ["Köprü", "Köprü telefon\nbir bakışta", "Pil, sinyal ve iki SIM kart, anlık olarak."] },
   { shot: "09-privacy",
-    en: ["Privacy", "Private\nby design", "End-to-end encrypted. No servers, no accounts, no tracking."],
-    ar: ["الخصوصية", "الخصوصية\nفي الأساس", "تشفير تام بين هاتفيك. بلا خوادم ولا حسابات ولا تتبّع."],
-    tr: ["Gizlilik", "Gizlilik\nen baştan", "Uçtan uca şifreli. Sunucu yok, hesap yok, izleme yok."] },
+    en: ["Privacy", "Private\nby design", "End-to-end encrypted. No Pairline servers, no accounts, no tracking."],
+    ar: ["الخصوصية", "الخصوصية\nفي الأساس", "تشفير تام بين هاتفيك. بلا خوادم Pairline ولا حسابات ولا تتبّع."],
+    tr: ["Gizlilik", "Gizlilik\nen baştan", "Uçtan uca şifreli. Pairline sunucusu yok, hesap yok, izleme yok."] },
   { shot: "03-paywall",
     en: ["One-time purchase", "Pay once.\nKeep it.", "Try it free for a week. No subscription, ever."],
     ar: ["شراء لمرة واحدة", "ادفع مرة واحدة\nواحتفظ به", "جرّبه مجانًا لمدة أسبوع. بلا اشتراك أبدًا."],

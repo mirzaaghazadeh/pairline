@@ -215,10 +215,13 @@ struct SettingsTab: View {
                 }
             }
             if bridge.isDemo {
-                Button {
-                    app.exitDemo()
-                } label: {
-                    Label("Exit demo mode", systemImage: "xmark.circle")
+                // Not in store screenshots (`-PairlineMarketing`), which show the demo as a real bridge.
+                if !DebugSettings.marketingScreenshots {
+                    Button {
+                        app.exitDemo()
+                    } label: {
+                        Label("Exit demo mode", systemImage: "xmark.circle")
+                    }
                 }
             } else {
                 Button {

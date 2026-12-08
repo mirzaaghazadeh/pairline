@@ -9,7 +9,17 @@ final class DemoBridge: BridgeLink {
     }
     private(set) var latency: TimeInterval? = 0.042
     let transportKind: TransportKind = .demo
-    var activeTransports: [TransportKind] { phase.isConnected ? [.demo] : [] }
+    var activeTransports: [TransportKind] { phase.isConnected ? [Self.reachedThroughCloudMode ? .direct : .demo] : [] }
+
+    /// Debug builds only: `-PairlineDemoCloud` shows the demo bridge reached from far away, over Cloud mode's direct
+    /// connection (D-092), instead of nearby: the App Store's Cloud mode screenshot (D-110).
+    static var reachedThroughCloudMode: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-PairlineDemoCloud")
+        #else
+        return false
+        #endif
+    }
 
     var onPhaseChange: ((LinkPhase) -> Void)?
     var onTransportsChange: (() -> Void)?

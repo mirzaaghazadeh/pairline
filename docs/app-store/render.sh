@@ -26,7 +26,8 @@ shoot() { # url width height output
   # everywhere along the bottom edge, so a light bottom corner means a bad capture: retry.
   local attempt
   for attempt in 1 2 3 4 5; do
-    "$chrome" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
+    # MacAppCodeSignClone off: otherwise every headless Chrome leaves a copy of the app in the temp folder.
+    "$chrome" --headless=new --disable-features=MacAppCodeSignClone --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
       --run-all-compositor-stages-before-draw --window-size="$2,$3" --virtual-time-budget=5000 \
       --screenshot="$tmp/shot.png" "$1" >/dev/null 2>&1
     magick "$tmp/shot.png" -crop "${2}x${3}+0+0" +repage -background '#0b1d3d' -alpha remove -alpha off "$4"
@@ -40,10 +41,15 @@ shoot() { # url width height output
 }
 
 typeset -A locales=(en en-US ar ar-SA tr tr)
+# The slides in order, by the app screen each shows (slides.html's SLIDES): slide N is out/…/NN.png everywhere.
+shots=(${(f)"$(grep -o 'shot: "[^"]*"' $here/slides.html | cut -d'"' -f2)"})
+(( $#shots )) || { echo "error: no slides found in slides.html" >&2; exit 1; }
 want slides && for lang locale in ${(kv)locales}; do
   mkdir -p "$out/$locale/large" "$out/$locale/medium"
-  for s in 1 2 3 4 5 6 7; do
+  rm -f "$out/$locale/large"/<->.png(N) "$out/$locale/medium"/<->.png(N)
+  for s in {1..$#shots}; do
     n=$(printf "%02d" $s)
+    [[ -f $here/../screenshots/ios/$lang/${shots[s]}.png ]] || { echo "error: no screenshots/ios/$lang/${shots[s]}.png" >&2; exit 1; }
     shoot "file://$here/slides.html#lang=$lang&s=$s" 1320 2868 "$out/$locale/large/$n.png"
     magick "$out/$locale/large/$n.png" -resize '1206x2622!' "$out/$locale/medium/$n.png"
     echo "$locale $n"
@@ -52,14 +58,20 @@ done
 
 # The same slides for iPad 13-inch and iPhone Duo (inner display, open), from docs/screenshots/{ipad,duo}:
 #   out/<locale>/ipad/NN.png  2064 x 2752     out/<locale>/duo/NN.png  2853 x 2007
+# A slide whose screen hasn't been captured on that device is left out (its number stays free), with a warning.
 typeset -A sizes=(ipad "2064 2752" duo "2853 2007")
 want devices && for lang locale in ${(kv)locales}; do
   for device in ipad duo; do
     [[ -d $here/../screenshots/$device/$lang ]] || continue
     mkdir -p "$out/$locale/$device"
+    rm -f "$out/$locale/$device"/<->.png(N)
     read w h <<< "${sizes[$device]}"
-    for s in 1 2 3 4 5 6 7; do
+    for s in {1..$#shots}; do
       n=$(printf "%02d" $s)
+      if [[ ! -f $here/../screenshots/$device/$lang/${shots[s]}.png ]]; then
+        echo "  warning: no screenshots/$device/$lang/${shots[s]}.png, slide $n left out" >&2
+        continue
+      fi
       shoot "file://$here/slides.html#lang=$lang&s=$s&device=$device" $w $h "$out/$locale/$device/$n.png"
     done
     echo "$locale $device"
