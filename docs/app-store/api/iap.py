@@ -1,6 +1,7 @@
-# Sets up Pairline's two non-consumable in-app purchases in App Store Connect (idempotent: re-running skips what
-# exists): localizations EN/AR/TR, price (USA base, other territories equalized by Apple), availability everywhere
-# except China mainland, review screenshot and promotional image.
+# Sets up Pairline's non-consumable in-app purchases in App Store Connect (idempotent: re-running skips what exists):
+# localizations EN/AR/TR, price (USA base, other territories equalized by Apple), availability everywhere except
+# China mainland, the review note, review screenshot and, where there is one, promotional image. The two trial and
+# Full Access products (D-036) and Cloud mode's two (D-093, D-098, D-110).
 # Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH. Usage: python3 -I iap.py
 import hashlib, os, sys, urllib.request
 
@@ -10,6 +11,8 @@ from asc import request  # noqa: E402
 APP = "6838659501"
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 REVIEW_SHOT = f"{REPO}/docs/screenshots/ios/en/03-paywall.png"
+# The paywall with "Add Cloud mode" on, for Cloud mode's products.
+CLOUD_REVIEW_SHOT = f"{REPO}/docs/screenshots/ios/en/03-paywall-cloud.png"
 PRODUCTS = [
     {
         "productId": "app.pairline.ios.trial7day", "name": "7-day Trial", "price": "0.0",
@@ -32,6 +35,31 @@ PRODUCTS = [
             "en-US": ("Pairline Full Access", "Unlock Pairline for good with one payment."),
             "ar-SA": ("الوصول الكامل إلى Pairline", "افتح Pairline للأبد بدفعة واحدة."),
             "tr": ("Pairline Tam Erişim", "Pairline'ı tek ödemeyle kalıcı olarak açın."),
+        },
+    },
+    {
+        "productId": "app.pairline.ios.fullcloud", "name": "Full Access + Cloud Mode", "price": "19.99",
+        "image": None, "reviewShot": CLOUD_REVIEW_SHOT,
+        "reviewNote": "One-time purchase of Pairline Full Access and Cloud mode together, chosen with the \"Add Cloud "
+                      "mode\" switch on the paywall. Cloud mode keeps the user's own two phones connected over the "
+                      "internet through the user's iCloud (see the review notes). Restore Purchases is on the start "
+                      "screen, the paywall and in Settings.",
+        "loc": {
+            "en-US": ("Full Access + Cloud Mode", "Full Access and Cloud Mode together"),
+            "ar-SA": ("الوصول الكامل + الوضع السحابي", "الوصول الكامل والوضع السحابي معًا"),
+            "tr": ("Tam Erişim + Bulut Modu", "Tam Erişim ve Bulut Modu bir arada"),
+        },
+    },
+    {
+        "productId": "app.pairline.ios.remote", "name": "Cloud Mode", "price": "19.99",
+        "image": None, "reviewShot": CLOUD_REVIEW_SHOT,
+        "reviewNote": "One-time add-on for owners of Pairline Full Access who didn't buy Cloud mode with it; offered "
+                      "only to them. Cloud mode keeps the user's own two phones connected over the internet through "
+                      "the user's iCloud (see the review notes). Included in the free 7-day trial.",
+        "loc": {
+            "en-US": ("Cloud Mode", "Texts, codes and calls over the internet"),
+            "ar-SA": ("الوضع السحابي", "الرسائل والرموز والمكالمات عبر الإنترنت"),
+            "tr": ("Bulut Modu", "İnternet üzerinden mesaj, kod ve arama"),
         },
     },
 ]
@@ -83,6 +111,10 @@ for p in PRODUCTS:
     if p["productId"] in existing:
         iap_id = existing[p["productId"]]["id"]
         print("  exists", iap_id)
+        if existing[p["productId"]]["attributes"].get("reviewNote") != p["reviewNote"]:
+            body = {"data": {"type": "inAppPurchases", "id": iap_id, "attributes": {"reviewNote": p["reviewNote"]}}}
+            ok(*request("PATCH", f"/v2/inAppPurchases/{iap_id}", body), "review note")
+            print("  review note set")
     else:
         body = {"data": {"type": "inAppPurchases",
                          "attributes": {"name": p["name"], "productId": p["productId"],
@@ -136,11 +168,13 @@ for p in PRODUCTS:
         print("  review screenshot already there")
     else:
         upload_asset("/v1/inAppPurchaseAppStoreReviewScreenshots", "inAppPurchaseV2", "inAppPurchases", iap_id,
-                     REVIEW_SHOT, "inAppPurchaseAppStoreReviewScreenshots")
+                     p.get("reviewShot", REVIEW_SHOT), "inAppPurchaseAppStoreReviewScreenshots")
 
     images = all_pages(f"/v2/inAppPurchases/{iap_id}/images")
     if images:
         print("  promotional image already there")
+    elif not p["image"]:
+        print("  no promotional image (optional)")
     else:
         upload_asset("/v1/inAppPurchaseImages", "inAppPurchase", "inAppPurchases", iap_id, p["image"], "inAppPurchaseImages")
 
