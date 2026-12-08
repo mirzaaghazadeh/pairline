@@ -75,10 +75,17 @@ account). "Pairline" alone is taken on the App Store, so the store name is "Pair
   screenshots for all four sizes, waiting to be submitted. Link to one with the page's `?ppid=` URL (App Store Connect
   shows it). Search keywords can only be added once the app is released in that locale; then run
   `ASC_PROFILE=<profile> ./upload-custom-page.sh <page>` for each page to add them. A keyword leads to one page only.
-- **App Privacy:** "Data Not Collected" (`docs/PRIVACY.md`: nothing leaves the user's two phones).
+- **App Privacy:** "Data Not Collected" (`docs/PRIVACY.md`: no content leaves the user's two phones unsealed), kept
+  when Cloud mode shipped in the App Store build (D-110). **Open question** (D-108): Cloud mode's sealed records sit in
+  Pairline's public CloudKit database, where the developer account can see that they exist, their sizes and times and
+  a per-container id of the iCloud account that wrote them, for seconds to at most a day, never their contents.
+  Apple's page (developer.apple.com/app-store/app-privacy-details) counts data as collected when it's kept "in a
+  readable form" for longer than serving the request takes, says nothing about end-to-end encrypted data, and lists
+  "User ID" as "account ID … or other user- or account-level ID". Revisit if App Review asks.
 - **Availability:** remove China mainland (CallKit, D-027).
 - **Age rating:** none of the content questions apply.
-- **Review notes:** `metadata/review_information/notes.txt` (demo mode, the "Try it" menu, the purchases, CallKit,
-  background modes, when each permission is asked). They link to a video on two real phones: `review-video.md` says
-  what to film; `upload.sh` refuses to run while the notes still say `VIDEO_LINK_HERE` (D-097).
+- **Review notes:** `metadata/review_information/notes.txt` (demo mode, the "Try it" menu, Cloud mode, the four
+  purchases, CallKit, background modes, when each permission is asked), at most 4,000 characters (App Store Connect's
+  limit). D-097's video on two real phones (`review-video.md` says what to film) isn't made yet; once it is, add its
+  link to the notes. `upload.sh` refuses to run while the notes say `VIDEO_LINK_HERE`.
   Add the contact name, phone and email in App Store Connect; they're kept out of this public repo.

@@ -46,10 +46,12 @@ class RemoteStore(
     private val wrapper: KeyWrapper,
 ) : CloudKitWebClient.TokenStore {
 
-    /** Why remote mode stopped checking until the iPhone sends a new token. */
+    /**
+     * Why remote mode stopped checking until the iPhone sends a new token. A "private_db" stored by an older version
+     * (D-092's private database, gone with D-108) reads as no problem, so checking simply resumes.
+     */
     enum class Problem(val wire: String) {
-        TOKEN_REJECTED("token"),
-        PRIVATE_DATABASE_REFUSED("private_db");
+        TOKEN_REJECTED("token");
 
         companion object {
             fun of(wire: String?): Problem? = entries.firstOrNull { it.wire == wire }
@@ -221,6 +223,10 @@ class RemoteStore(
         sent.values.forEach { it.reset() }
     }
 
+    /**
+     * Null unless every setting reads back. Settings an older version stored for D-092's private database (backend
+     * "private", gone with D-108; only a debug iPhone ever asked for it) read as remote mode off, never as an error.
+     */
     private fun readConfig(): RemoteConfig? {
         if (kv.get(ON) != "1") return null
         val backend = kv.get(BACKEND)?.let(RemoteBackend::of) ?: return null

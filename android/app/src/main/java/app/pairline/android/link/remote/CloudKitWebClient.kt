@@ -1,6 +1,5 @@
 package app.pairline.android.link.remote
 
-import app.pairline.android.protocol.RemoteBackend
 import app.pairline.android.protocol.RemoteEnvironment
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -17,17 +16,19 @@ import org.json.JSONObject
  * Web Services. It reaches only [HOST], with Pairline's API token and the web auth token the user's iPhone handed
  * over; nothing else of the user's goes into a request but sealed records and their mailbox ids.
  *
+ * Always the container's public database, each record tagged with its mailbox id (D-108: Apple refuses the private
+ * database to the web auth tokens an iPhone mints).
+ *
  * Every response carries a refreshed web auth token, which replaces the stored one before anything else happens;
  * requests never overlap, so a lost response can't fork the token.
  */
 class CloudKitWebClient(
     private val env: RemoteEnvironment,
-    private val backend: RemoteBackend,
     private val tokens: TokenStore,
     private val http: Http = HttpsTransport,
 ) {
-    /** Where a record goes: in the private backend a zone, in the public one a mailbox id (32 hex digits). */
-    data class MailboxAddress(val zone: String, val id: String)
+    /** Where a record goes: a mailbox id (32 hex digits), the `mailbox` field of the record. */
+    data class MailboxAddress(val id: String)
 
     data class MailRecord(val name: String, val sealed: ByteArray)
 
@@ -46,9 +47,6 @@ class CloudKitWebClient(
     /** The token is missing or no longer accepted: the iPhone has to send a fresh one (`remote.token`). */
     class TokenRejected(val status: Int) : IOException("web auth token rejected ($status)")
 
-    /** Apple refuses the private database to web auth tokens the iPhone minted (D-108); no iPhone asks for it. */
-    class PrivateDatabaseRefused : IOException("private database refused")
-
     class ServerError(val status: Int, val code: String?) : IOException("CloudKit $status ${code ?: ""}".trim())
 
     private val lock = Any()
@@ -62,37 +60,34 @@ class CloudKitWebClient(
         } else {
             fields.put("payload", JSONObject().put("value", Base64.getEncoder().encodeToString(sealed)))
         }
-        if (backend == RemoteBackend.PUBLIC) fields.put("mailbox", JSONObject().put("value", mailbox.id))
+        fields.put("mailbox", JSONObject().put("value", mailbox.id))
         val operation = JSONObject().put("operationType", "create")
             .put("record", JSONObject().put("recordType", RECORD_TYPE).put("recordName", recordName).put("fields", fields))
-        val result = call("records/modify", withZone(mailbox, JSONObject().put("operations", JSONArray().put(operation))))
+        val result = call("records/modify", JSONObject().put("operations", JSONArray().put(operation)))
         failedRecord(result)?.let { throw ServerError(200, it) }
     }
 
     /** The records waiting in [mailbox], oldest first (the R→B mailbox; the caller opens and deletes them). */
     fun fetch(mailbox: MailboxAddress, limit: Int = 50): List<MailRecord> {
         val body = JSONObject()
-            .put("query", JSONObject().put("recordType", RECORD_TYPE).apply {
-                if (backend == RemoteBackend.PUBLIC) {
-                    put("filterBy", JSONArray().put(JSONObject().put("fieldName", "mailbox")
-                        .put("comparator", "EQUALS").put("fieldValue", JSONObject().put("value", mailbox.id))))
-                }
-            })
+            .put("query", JSONObject().put("recordType", RECORD_TYPE)
+                .put("filterBy", JSONArray().put(JSONObject().put("fieldName", "mailbox")
+                    .put("comparator", "EQUALS").put("fieldValue", JSONObject().put("value", mailbox.id)))))
             .put("resultsLimit", limit)
-        val records = call("records/query", withZone(mailbox, body)).optJSONArray("records") ?: return emptyList()
+        val records = call("records/query", body).optJSONArray("records") ?: return emptyList()
         return (0 until records.length()).mapNotNull { i -> parseRecord(records.getJSONObject(i)) }
             .sortedBy { it.created }
             .map { it.record }
     }
 
-    /** Deletes handled records; records that are already gone count as deleted. */
-    fun delete(mailbox: MailboxAddress, names: List<String>) {
+    /** Deletes handled records (their names are unique in the database); records already gone count as deleted. */
+    fun delete(names: List<String>) {
         if (names.isEmpty()) return
         val operations = JSONArray()
         names.forEach { name ->
             operations.put(JSONObject().put("operationType", "forceDelete").put("record", JSONObject().put("recordName", name)))
         }
-        call("records/modify", withZone(mailbox, JSONObject().put("operations", operations)))
+        call("records/modify", JSONObject().put("operations", operations))
     }
 
     private class Parsed(val record: MailRecord, val created: Long)
@@ -109,9 +104,6 @@ class CloudKitWebClient(
         return Parsed(MailRecord(name, sealed), created)
     }
 
-    private fun withZone(mailbox: MailboxAddress, body: JSONObject): JSONObject =
-        if (backend == RemoteBackend.PRIVATE) body.put("zoneID", JSONObject().put("zoneName", mailbox.zone)) else body
-
     private fun failedRecord(result: JSONObject): String? {
         val records = result.optJSONArray("records") ?: return null
         for (i in 0 until records.length()) {
@@ -125,7 +117,7 @@ class CloudKitWebClient(
     private fun call(path: String, body: JSONObject): JSONObject = synchronized(lock) {
         val token = tokens.load() ?: throw TokenRejected(0)
         val apiToken = API_TOKENS[env] ?: throw ServerError(0, "no API token for ${env.wire}")
-        val url = "https://$HOST/database/1/$CONTAINER/${env.wire}/${backend.wire}/$path" +
+        val url = "https://$HOST/database/1/$CONTAINER/${env.wire}/public/$path" +
             "?ckAPIToken=${encode(apiToken)}&ckWebAuthToken=${encode(token)}"
         val response = http.post(url, body.toString())
         refreshedToken(response.headers)?.let(tokens::save)
@@ -133,11 +125,6 @@ class CloudKitWebClient(
         when (response.status) {
             200 -> json
             401, 421 -> throw TokenRejected(response.status)
-            403 -> if (json.optString("reason").contains("private db access disabled")) {
-                throw PrivateDatabaseRefused()
-            } else {
-                throw ServerError(403, json.optString("serverErrorCode").ifEmpty { null })
-            }
             else -> throw ServerError(response.status, json.optString("serverErrorCode").ifEmpty { null })
         }
     }

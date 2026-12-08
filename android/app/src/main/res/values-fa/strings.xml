@@ -176,7 +176,6 @@
     <string name="cloud_off">این گوشی را در خانه می‌گذارید؟ حالت ابری را در Pairline روی آیفونتان روشن کنید تا تماس‌ها، پیامک‌ها و کدها هر جا که باشید برسند.</string>
     <string name="cloud_retrying">حالت ابری الان به iCloud دسترسی ندارد. اتصال اینترنت این گوشی را بررسی کنید؛ Pairline دوباره تلاش می‌کند.</string>
     <string name="cloud_paused_token">حالت ابری متوقف است تا آیفونتان دسترسی این گوشی به iCloud را تازه کند. Pairline را روی آیفونتان باز کنید.</string>
-    <string name="cloud_paused_refused">حالت ابری متوقف است: iCloud فعلاً اجازه نمی‌دهد Pairline از گوشی دیگری به این حساب دسترسی داشته باشد.</string>
     <string name="bt_cant_advertise">بلوتوث این گوشی نمی‌تواند آن را قابل‌دیدن کند، پس آیفونتان نمی‌تواند از راه بلوتوث وصل شود. وقتی Pairline روی آیفون باز است، گوشی‌ها از راه وای‌فای وصل می‌شوند؛ بقیهٔ وقت‌ها حالت ابری پیامک‌ها و کدها را می‌رساند.</string>
     <string name="home_not_paired_body">آیفونتان را جفت کنید تا از طریق آن، از سیم‌کارت این گوشی استفاده کنید.</string>
     <string name="home_bt_off_body">تا وقتی بلوتوث خاموش است، آیفون شما نمی‌تواند به این گوشی وصل شود.</string>
@@ -517,7 +516,6 @@
     <string name="remote_pair_failed_expired">آیفون پیش از تمام شدن مهلت دعوت پاسخی نداد. روی آیفونتان دعوت تازه‌ای بسازید و دوباره امتحان کنید.</string>
     <string name="remote_pair_failed_timeout">کدها ظرف ۱۰ دقیقه روی هر دو گوشی تأیید نشدند. با یک دعوت تازه از نو شروع کنید.</string>
     <string name="remote_pair_failed_token">iCloud دیگر این دعوت را نمی‌پذیرد. روی آیفونتان دعوت تازه‌ای بسازید.</string>
-    <string name="remote_pair_failed_icloud">اپل اجازه نمی‌دهد Pairline از گوشی دیگری به این حساب iCloud دسترسی داشته باشد، پس فعلاً جفت کردن از راه اینترنت با این حساب ممکن نیست.</string>
     <string name="remote_pair_failed_bad_answer">پاسخ آیفون در بررسی‌ها تأیید نشد، پس برای امنیت این گوشی جفت‌سازی متوقف شد. روی آیفونتان دعوت تازه‌ای بسازید.</string>
     <string name="remote_pair_failed_internal">در این گوشی مشکلی پیش آمد. با یک دعوت تازه دوباره امتحان کنید.</string>
     <string name="remote_pair_section_title">گوشی‌ها کنار هم نیستند؟</string>

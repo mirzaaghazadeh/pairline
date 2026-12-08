@@ -256,7 +256,7 @@ final class RemotePairing: ObservableObject {
     /// with `-PairlinePairingRemote`). It has no mailbox, so it never polls or sends anything.
     static func preview(_ step: String) -> RemotePairing {
         let pairing = RemotePairing(environment: .init(
-            identity: { P256.KeyAgreement.PrivateKey() }, makeMailbox: { RemoteMailbox(backend: .public, ids: $0) },
+            identity: { P256.KeyAgreement.PrivateKey() }, makeMailbox: { RemoteMailbox(ids: $0) },
             fetchToken: { "" }, adopt: { _, _ in }, rollBack: {}, restore: {}))
         switch step {
         case "code": pairing.phase = .comparing(code: "042917")

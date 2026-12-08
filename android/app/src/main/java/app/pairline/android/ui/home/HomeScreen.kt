@@ -326,8 +326,6 @@ private fun LinkCard(
 private fun CloudLine(remote: RemoteStatus, viaIcloud: Boolean, peerProto: Int, onOpen: () -> Unit) {
     val (text, tone) = when {
         remote.on && remote.problem == RemoteStore.Problem.TOKEN_REJECTED -> R.string.cloud_paused_token to Tone.WARN
-        remote.on && remote.problem == RemoteStore.Problem.PRIVATE_DATABASE_REFUSED ->
-            R.string.cloud_paused_refused to Tone.WARN
         viaIcloud -> return
         remote.on && remote.retrying -> R.string.cloud_retrying to Tone.WARN
         remote.on -> R.string.cloud_on to Tone.GOOD

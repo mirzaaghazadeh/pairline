@@ -177,7 +177,6 @@
     <string name="cloud_off">هل ستترك هذا الهاتف في المنزل؟ فعّل الوضع السحابي في Pairline على آيفونك لتصلك المكالمات والرسائل والرموز أينما كنت.</string>
     <string name="cloud_retrying">تعذّر على الوضع السحابي الوصول إلى iCloud الآن. تحقّق من اتصال هذا الهاتف بالإنترنت؛ سيواصل Pairline المحاولة.</string>
     <string name="cloud_paused_token">الوضع السحابي متوقف إلى أن يجدّد آيفونك وصول هذا الهاتف إلى iCloud. افتح Pairline على آيفونك.</string>
-    <string name="cloud_paused_refused">الوضع السحابي متوقف: لا يسمح iCloud حاليًا لتطبيق Pairline بالوصول إلى هذا الحساب من هاتف آخر.</string>
     <string name="bt_cant_advertise">لا يستطيع البلوتوث في هذا الهاتف جعله مرئيًا، لذا لا يمكن لآيفونك الاتصال عبر البلوتوث. يتصل هاتفاك عبر الواي فاي ما دام Pairline مفتوحًا على الآيفون، ويوصل الوضع السحابي الرسائل والرموز في بقية الأوقات.</string>
     <string name="home_not_paired_body">قم بإقران آيفونك لتبدأ استخدام شريحة هذا الهاتف منه.</string>
     <string name="home_bt_off_body">لا يمكن لآيفونك الوصول إلى هذا الهاتف ما دام البلوتوث متوقفًا.</string>
@@ -518,7 +517,6 @@
     <string name="remote_pair_failed_expired">لم يردّ الآيفون قبل انتهاء صلاحية الدعوة. أنشئ دعوة جديدة على آيفونك وحاول مرة أخرى.</string>
     <string name="remote_pair_failed_timeout">لم يُؤكَّد الرمزان على الهاتفين خلال ١٠ دقائق. ابدأ من جديد بدعوة جديدة.</string>
     <string name="remote_pair_failed_token">لم يعد iCloud يقبل هذه الدعوة. أنشئ دعوة جديدة على آيفونك.</string>
-    <string name="remote_pair_failed_icloud">لا تسمح Apple لتطبيق Pairline بالوصول إلى حساب iCloud هذا من هاتف آخر، لذا لا يمكن الإقران عبر الإنترنت مع هذا الحساب حاليًا.</string>
     <string name="remote_pair_failed_bad_answer">لم يجتز ردّ الآيفون عمليات التحقق، لذا توقّف الإقران حفاظًا على أمان هذا الهاتف. أنشئ دعوة جديدة على آيفونك.</string>
     <string name="remote_pair_failed_internal">حدث خطأ ما على هذا الهاتف. حاول مجددًا بدعوة جديدة.</string>
     <string name="remote_pair_section_title">هاتفاك ليسا معًا؟</string>

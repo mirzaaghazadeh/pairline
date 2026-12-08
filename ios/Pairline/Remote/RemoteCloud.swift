@@ -1,9 +1,9 @@
 import CloudKit
 import Foundation
 
-/// Remote mode's doorbell and mailbox: the user's own private CloudKit database (D-092). Records hold only sealed
-/// payloads; the bridge phone reaches the same database through CloudKit Web Services with a web auth token that this
-/// iPhone fetches and sends it over the encrypted link.
+/// Remote mode's doorbell and mailbox: Pairline's public CloudKit database, each record readable only by the iCloud
+/// user who wrote it (D-092, D-108). Records hold only sealed payloads; the bridge phone reaches the same records
+/// through CloudKit Web Services with a web auth token that this iPhone fetches and sends it over the encrypted link.
 enum RemoteCloud {
     static let containerIdentifier = "iCloud.app.pairline.ios"
 
@@ -19,43 +19,26 @@ enum RemoteCloud {
         environment == .production ? productionAPIToken : developmentAPIToken
     }
 
-    /// Records for the iPhone (written by the bridge) and for the bridge (written by the iPhone). Custom zones, because
-    /// database and zone subscriptions don't see the default zone.
-    static let toPhoneZone = CKRecordZone.ID(zoneName: "ToPhone", ownerName: CKCurrentUserDefaultName)
-    static let toBridgeZone = CKRecordZone.ID(zoneName: "ToBridge", ownerName: CKCurrentUserDefaultName)
     static let mailRecordType = "Mail"
-    /// The sealed message (PROTOCOL.md); the only field.
-    static let payloadField = "payload"
 
     static var container: CKContainer { CKContainer(identifier: containerIdentifier) }
-    static var database: CKDatabase { container.privateCloudDatabase }
 
-    /// Fetches a web auth token for the bridge (`CKFetchWebAuthTokenOperation`).
+    /// Fetches a web auth token for the bridge (`CKFetchWebAuthTokenOperation`). The operation runs on the private
+    /// database, as it always has; the token it returns serves the public one, never the private one (D-108).
     static func fetchWebAuthToken(apiToken: String = apiToken(for: RemoteFeature.environment)) async throws -> String {
         try await withCheckedThrowingContinuation { continuation in
             let operation = CKFetchWebAuthTokenOperation(apiToken: apiToken)
             operation.fetchWebAuthTokenResultBlock = { continuation.resume(with: $0) }
-            database.add(operation)
-        }
-    }
-
-    /// Creates both zones; saving a zone that exists changes nothing.
-    static func ensureZones() async throws {
-        let (saved, _) = try await database.modifyRecordZones(
-            saving: [CKRecordZone(zoneID: toPhoneZone), CKRecordZone(zoneID: toBridgeZone)], deleting: [])
-        for (id, result) in saved {
-            if case .failure(let error) = result { throw RemoteCloudError.zone(id.zoneName, error) }
+            container.privateCloudDatabase.add(operation)
         }
     }
 }
 
 enum RemoteCloudError: Error, CustomStringConvertible {
-    case zone(String, Error)
     case accountUnavailable(CKAccountStatus)
 
     var description: String {
         switch self {
-        case .zone(let name, let error): return "zone \(name): \(error)"
         case .accountUnavailable(let status): return "iCloud account status \(status.rawValue)"
         }
     }

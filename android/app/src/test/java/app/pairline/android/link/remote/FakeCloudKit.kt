@@ -13,7 +13,7 @@ import org.json.JSONObject
 
 /**
  * CloudKit Web Services in memory, enough for remote mode: `records/modify` (create, forceDelete) and `records/query`
- * by mailbox (public backend) or zone (private). Every good reply refreshes the token, with CloudKit's trailing `__`.
+ * by mailbox, in the public database (D-108). Every good reply refreshes the token, with CloudKit's trailing `__`.
  */
 internal class FakeCloudKit : CloudKitWebClient.Http {
     class Stored(val box: String, val name: String, val sealed: ByteArray)
@@ -37,16 +37,16 @@ internal class FakeCloudKit : CloudKitWebClient.Http {
         requests += path
         failures.removeFirstOrNull()?.let { return CloudKitWebClient.Response(it, emptyMap(), errorBody(it)) }
         val json = JSONObject(body)
-        val zone = json.optJSONObject("zoneID")?.optString("zoneName")
+        check(url.contains("/public/records/") && !json.has("zoneID")) { "not the public database" }
         val reply = when (path) {
-            "records/modify" -> modify(json, zone)
-            "records/query" -> query(json, zone)
+            "records/modify" -> modify(json)
+            "records/query" -> query(json)
             else -> error("unexpected request $path")
         }
         return CloudKitWebClient.Response(200, mapOf("X-Apple-CloudKit-Web-Auth-Token" to "token-${++tokens}__"), reply.toString())
     }
 
-    /** The iPhone's side: put a record into [box] (a mailbox id or a zone). */
+    /** The iPhone's side: put a record into [box] (a mailbox id). */
     @Synchronized
     fun put(box: String, name: String, sealed: ByteArray) {
         records[name] = Stored(box, name, sealed)
@@ -63,7 +63,7 @@ internal class FakeCloudKit : CloudKitWebClient.Http {
     @Synchronized
     fun requestCount(): Int = requests.size
 
-    private fun modify(json: JSONObject, zone: String?): JSONObject {
+    private fun modify(json: JSONObject): JSONObject {
         val out = JSONArray()
         val operations = json.getJSONArray("operations")
         for (i in 0 until operations.length()) {
@@ -79,7 +79,7 @@ internal class FakeCloudKit : CloudKitWebClient.Http {
                     val fields = record.getJSONObject("fields")
                     val sealed = fields.optJSONObject("sealed")?.getString("value")?.let(Base64.getUrlDecoder()::decode)
                         ?: Base64.getDecoder().decode(fields.getJSONObject("payload").getString("value"))
-                    val box = zone ?: fields.getJSONObject("mailbox").getString("value")
+                    val box = fields.getJSONObject("mailbox").getString("value")
                     records[name] = Stored(box, name, sealed)
                     out.put(JSONObject().put("recordName", name))
                 }
@@ -93,8 +93,8 @@ internal class FakeCloudKit : CloudKitWebClient.Http {
         return JSONObject().put("records", out)
     }
 
-    private fun query(json: JSONObject, zone: String?): JSONObject {
-        val box = zone ?: json.getJSONObject("query").getJSONArray("filterBy").getJSONObject(0)
+    private fun query(json: JSONObject): JSONObject {
+        val box = json.getJSONObject("query").getJSONArray("filterBy").getJSONObject(0)
             .getJSONObject("fieldValue").getString("value")
         val limit = json.optInt("resultsLimit", 100)
         val out = JSONArray()
@@ -109,7 +109,6 @@ internal class FakeCloudKit : CloudKitWebClient.Http {
 
     private fun errorBody(status: Int): String = when (status) {
         401 -> """{"serverErrorCode":"AUTHENTICATION_FAILED"}"""
-        403 -> """{"serverErrorCode":"ACCESS_DENIED","reason":"private db access disabled for this account"}"""
         else -> """{"serverErrorCode":"SERVICE_UNAVAILABLE"}"""
     }
 

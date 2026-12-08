@@ -230,7 +230,6 @@ private fun failureText(reason: Failure): String = stringResource(
         Failure.EXPIRED -> R.string.remote_pair_failed_expired
         Failure.TIMED_OUT -> R.string.remote_pair_failed_timeout
         Failure.TOKEN_REJECTED -> R.string.remote_pair_failed_token
-        Failure.ICLOUD_REFUSED -> R.string.remote_pair_failed_icloud
         Failure.BAD_ANSWER -> R.string.remote_pair_failed_bad_answer
         Failure.INTERNAL -> R.string.remote_pair_failed_internal
     },

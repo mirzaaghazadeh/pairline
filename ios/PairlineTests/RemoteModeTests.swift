@@ -93,20 +93,11 @@ private func waitFor(_ condition: () -> Bool, timeout: TimeInterval = 3) async {
 // MARK: - Which builds have Cloud mode (D-092)
 
 final class RemoteFeatureTests: XCTestCase {
-    /// Debug builds always; a build made for TestFlight only while it runs from TestFlight (a sandbox receipt); every
-    /// other build, and a TestFlight-made build installed from the App Store, never.
-    func testBuildKinds() {
-        XCTAssertEqual(RemoteFeature.kind(debug: true, testFlightBuild: false, receiptName: nil), .debug)
-        XCTAssertEqual(RemoteFeature.kind(debug: false, testFlightBuild: true, receiptName: "sandboxReceipt"), .testFlight)
-        XCTAssertEqual(RemoteFeature.kind(debug: false, testFlightBuild: true, receiptName: "receipt"), .appStore)
-        XCTAssertEqual(RemoteFeature.kind(debug: false, testFlightBuild: true, receiptName: nil), .appStore)
-        XCTAssertEqual(RemoteFeature.kind(debug: false, testFlightBuild: false, receiptName: "sandboxReceipt"), .appStore)
-    }
-
-    /// TestFlight reaches CloudKit Production with its own API token; debug builds Development.
+    /// TestFlight and App Store builds reach CloudKit Production with its own API token; debug builds Development.
+    /// Every build offers Cloud mode (D-110).
     func testEnvironmentAndTokenFollowTheBuild() {
         XCTAssertEqual(RemoteFeature.environment(for: .debug), .development)
-        XCTAssertEqual(RemoteFeature.environment(for: .testFlight), .production)
+        XCTAssertEqual(RemoteFeature.environment(for: .release), .production)
         XCTAssertEqual(RemoteCloud.apiToken(for: .development), RemoteCloud.developmentAPIToken)
         XCTAssertEqual(RemoteCloud.apiToken(for: .production), RemoteCloud.productionAPIToken)
         XCTAssertNotEqual(RemoteCloud.productionAPIToken, RemoteCloud.developmentAPIToken)
@@ -207,7 +198,7 @@ final class RemoteCatchUpTests: XCTestCase {
     private func makeLink() {
         let phone = phone, bridgeKey = bridge.publicKey.x963Representation, mailbox = mailbox!
         link = RemoteLink(store: store, inbox: inbox, identity: { phone }, bridgeKey: { bridgeKey },
-                          makeMailbox: { _, _ in mailbox },
+                          makeMailbox: { _ in mailbox },
                           fetchToken: { [unowned self] _ in
                               self.tokensFetched += 1
                               return "token-\(self.tokensFetched)"
@@ -424,7 +415,7 @@ final class RemoteLinkManagerTests: XCTestCase {
         inbox = FakeInbox()
         let identity = identity!, peers = peers!, mailbox = mailbox!
         remote = RemoteLink(store: store, inbox: inbox, identity: { try identity.identity() },
-                            bridgeKey: { peers.peer?.publicKey }, makeMailbox: { _, _ in mailbox },
+                            bridgeKey: { peers.peer?.publicKey }, makeMailbox: { _ in mailbox },
                             fetchToken: { _ in "token" })
         UserDefaults.standard.set(TransportKind.tcp.rawValue, forKey: DebugSettings.transportKey)
         // The nearby link never comes up: the bridge is far away.

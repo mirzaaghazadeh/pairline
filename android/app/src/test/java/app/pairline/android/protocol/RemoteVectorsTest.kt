@@ -282,7 +282,7 @@ class RemoteVectorsTest {
             return RemoteInvitation.PREFIX + changed.joinToString("&") { "${it.first}=${it.second}" }
         }
 
-        assertEquals(RemoteBackend.PRIVATE, RemoteInvitation.parse(param("b", "private"))?.backend)
+        assertNull(RemoteInvitation.parse(param("b", "private"))) // D-092's private database, gone with D-108
         assertEquals(RemoteEnvironment.PRODUCTION, RemoteInvitation.parse(param("e", "production"))?.environment)
         assertEquals("a+b", RemoteInvitation.parse(param("t", "a+b"))?.token) // a raw '+' is a plus, not a space
         assertEquals("a+b", RemoteInvitation.parse(param("t", "a%2bb"))?.token)

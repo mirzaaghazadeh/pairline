@@ -2092,3 +2092,45 @@ requests to each user's own iCloud.
   - The private backend's code (zones, `backend: "private"` in `remote.config`, the bridge's `PrivateDatabaseRefused`)
     stays, unused: no iPhone asks for it. No wire change and no protocol version bump.
   - PRIVACY.md, PROTOCOL.md, RELEASING.md and the code's comments no longer wait for Apple; issue #4 is closed.
+
+### D-109 — The private backend's code is removed (2026-12-08)
+
+The maintainer asked, the same day, for D-108's unused private-database code to go. **Supersedes D-108's "stays,
+unused" bullet.**
+
+- **iPhone:** `RemoteInvitation.Backend` has only `public`; `RemoteMailbox` always uses the public database (no zones,
+  no backend branches) and is made from the mailbox ids alone; `RemoteCloud` loses its zone helpers, and the debug-only
+  Phase 0 spike (`-PairlineRemoteSpike`) keeps only its `public`, `report` and `clear` steps. The web auth token
+  operation still runs on the private database, as it always has: the token it returns serves the public one.
+- **Bridge:** `RemoteBackend.PRIVATE`, the private database's zones and scope in `CloudKitWebClient`,
+  `PrivateDatabaseRefused`, and the pairing outcome and strings for "iCloud refused" (all four languages) are gone.
+- **On the wire** the `backend` field (`b` in the invitation) stays, with `public` its only value; `private` is now
+  refused like any unknown value. No version bump: the encoding is unchanged and the shared vectors already say
+  `public`, and no iPhone ever sent `private` (debug builds switched to `public` in Phase 0, and TestFlight and App
+  Store builds never had the private backend). A setting stored by an old debug build that says `private` loads as
+  no setting, so Cloud mode reads as off there.
+- `protocol/tools/cloudkit_mailbox.py`, the Phase 0 research tool, keeps its `--scope private` for re-running Apple's
+  refusal.
+
+### D-110 — Cloud mode ships in the App Store build, with its two purchases (2026-12-08)
+
+The maintainer, asked whether the next App Store submission should include Cloud mode: "with all features we made
+until now". Version 1.0.1's submission of build 16 (waiting for review since 2026-11-27) was withdrawn the same day to
+send a new build with everything since. **Supersedes D-092's "the App Store build keeps Cloud mode off"** and its
+TestFlight-only switch.
+
+- **Every build offers Cloud mode.** `RemoteFeature.isAvailable` is always true; debug builds use CloudKit
+  Development, Release builds (TestFlight and App Store, both distribution-signed) Production. The
+  `PAIRLINE_CLOUD_TESTFLIGHT` condition and the sandbox-receipt check are gone, so one archive serves TestFlight and
+  App Review.
+- **Purchases:** the version is submitted with `app.pairline.ios.remote` (Cloud mode, $19.99) and
+  `app.pairline.ios.fullcloud` (Full Access + Cloud mode, $19.99, D-098), each with a review screenshot, next to Full
+  Access and the 7-day trial (D-093). The paywall's "Add Cloud mode" switch and the later "Buy Cloud mode" button now
+  show in App Store builds.
+- **Known limits at launch:** calls in Cloud mode arrive as a time-sensitive notification until Apple grants the
+  notification-filtering entitlement (D-092); the direct connection needs a router that answers NAT-PMP, PCP or UPnP,
+  or the user's own server (D-106).
+- **App Privacy** stays "Data Not Collected" (the maintainer's default when choosing this): the records are sealed end
+  to end and deleted within seconds to a day. docs/app-store/README.md keeps D-108's question about the per-container
+  account id open.
+- PRIVACY.md and RELEASING.md say Cloud mode is in every build; the review notes explain it.

@@ -285,9 +285,12 @@ object RemotePairing {
     }
 }
 
-/** Where the mailboxes live (`b` in the invitation, `backend` in `remote.config`). */
+/**
+ * Where the mailboxes live (`b` in the invitation, `backend` in `remote.config`): the public database, the only value
+ * left. D-092's private database is refused to the iPhone's web auth tokens by design (D-108), so "private" is now
+ * refused like any unknown value.
+ */
 enum class RemoteBackend(val wire: String) {
-    PRIVATE("private"),
     PUBLIC("public");
 
     companion object {

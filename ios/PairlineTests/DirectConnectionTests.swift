@@ -170,7 +170,7 @@ final class DirectLaneTests: XCTestCase {
         mailbox = FakeMailbox()
         let identity = identity!, peers = peers!, mailbox = mailbox!
         remote = RemoteLink(store: store, inbox: FakeInbox(), identity: { try identity.identity() },
-                            bridgeKey: { peers.peer?.publicKey }, makeMailbox: { _, _ in mailbox },
+                            bridgeKey: { peers.peer?.publicKey }, makeMailbox: { _ in mailbox },
                             fetchToken: { _ in "token" })
         UserDefaults.standard.set(TransportKind.tcp.rawValue, forKey: DebugSettings.transportKey)
         directAnswersWith = nil

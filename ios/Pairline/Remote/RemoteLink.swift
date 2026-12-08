@@ -146,7 +146,7 @@ final class RemoteLink: ObservableObject {
         let data: Data
     }
 
-    typealias MailboxFactory = (RemoteInvitation.Backend, RemoteMailboxes) -> RemoteMailboxing
+    typealias MailboxFactory = (RemoteMailboxes) -> RemoteMailboxing
 
     /// `remote.token` every 12 hours, and at once when the bridge leaves records unread for 10 minutes.
     static let tokenInterval: TimeInterval = 12 * 3600
@@ -197,7 +197,7 @@ final class RemoteLink: ObservableObject {
 
     init(store: RemoteStore, inbox: RemoteInboxing = SharedRemoteInbox(),
          identity: @escaping () throws -> KeyAgreementPrivateKey, bridgeKey: @escaping () -> Data?,
-         makeMailbox: @escaping MailboxFactory = { RemoteMailbox(backend: $0, ids: $1) },
+         makeMailbox: @escaping MailboxFactory = { RemoteMailbox(ids: $0) },
          fetchToken: @escaping (RemoteSettings) async throws -> String = { _ in try await RemoteCloud.fetchWebAuthToken() },
          registerForPush: @escaping () -> Void = {}) {
         self.store = store
@@ -321,7 +321,7 @@ final class RemoteLink: ObservableObject {
     func nextRequestID() -> Int { store.nextRequestID() }
 
     private func mailbox(for settings: RemoteSettings) -> RemoteMailboxing {
-        makeMailbox(settings.backend, settings.mailboxes)
+        makeMailbox(settings.mailboxes)
     }
 
     // MARK: - To the bridge

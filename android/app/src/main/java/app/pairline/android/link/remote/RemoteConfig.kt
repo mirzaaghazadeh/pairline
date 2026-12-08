@@ -10,21 +10,23 @@ import app.pairline.android.protocol.boolOrNull
 import app.pairline.android.protocol.stringOrNull
 import org.json.JSONObject
 
-/** The three mailboxes (PROTOCOL.md, "Mailboxes in iCloud"); [zone] is the private backend's zone. */
-enum class MailboxSlot(val zone: String) {
-    TO_BRIDGE("ToBridge"),
-    ALERT("ToPhone"),
-    QUIET("ToPhoneQuiet"),
+/** The three mailboxes (PROTOCOL.md, "Mailboxes in iCloud"). */
+enum class MailboxSlot {
+    TO_BRIDGE,
+    ALERT,
+    QUIET,
 }
 
-/** Where this phone's remote mode reads and writes: from `remote.config` or a remote pairing's invitation. */
+/**
+ * Where this phone's remote mode reads and writes: from `remote.config` or a remote pairing's invitation. [backend] is
+ * always the public database now (D-108); it stays because it's on the wire and in the stored settings.
+ */
 data class RemoteConfig(
     val backend: RemoteBackend,
     val environment: RemoteEnvironment,
     val mailboxes: RemoteMailboxes,
 ) {
     fun address(slot: MailboxSlot): CloudKitWebClient.MailboxAddress = CloudKitWebClient.MailboxAddress(
-        zone = slot.zone,
         id = when (slot) {
             MailboxSlot.TO_BRIDGE -> mailboxes.toBridge
             MailboxSlot.ALERT -> mailboxes.alert
@@ -40,12 +42,12 @@ data class RemoteConfig(
         fun isToken(text: String): Boolean = text.length in 1..MAX_TOKEN && text.all { it in '!'..'~' }
 
         /**
-         * Whether this build takes the setup an iPhone chose (D-092): debug builds any; release builds the public
-         * database only in CloudKit Production, which is what TestFlight iPhones use (the public database in
-         * Development is debug iPhones' test backend), and the private database.
+         * Whether this build takes the CloudKit environment an iPhone chose (D-092): debug builds either; release builds
+         * only Production, which is what TestFlight and App Store iPhones use (Development is debug iPhones' test
+         * backend). The backend is always the public database (D-108): "private" doesn't even parse.
          */
-        fun accepts(backend: RemoteBackend, environment: RemoteEnvironment, debugBuild: Boolean): Boolean =
-            debugBuild || backend != RemoteBackend.PUBLIC || environment == RemoteEnvironment.PRODUCTION
+        fun accepts(environment: RemoteEnvironment, debugBuild: Boolean): Boolean =
+            debugBuild || environment == RemoteEnvironment.PRODUCTION
 
         private const val MAX_TOKEN = 8192
     }
@@ -72,15 +74,15 @@ sealed interface RemoteConfigRequest {
     companion object {
         /**
          * Reads `on`, `backend`, `env`, `token` and `mb {b, a, q}`. Throws [RequestException] (`invalid`) for anything
-         * missing or malformed, and for a setup this build doesn't take ([RemoteConfig.accepts]: a release build takes
-         * the public backend only in Production, D-092).
+         * missing or malformed (a backend other than "public" included, D-108), and for a setup this build doesn't take
+         * ([RemoteConfig.accepts]: a release build takes only Production, D-092).
          */
         fun parse(message: JSONObject, debugBuild: Boolean): RemoteConfigRequest {
             val on = message.boolOrNull("on") ?: invalid("on missing")
             if (!on) return Off
             val backend = message.stringOrNull("backend")?.let(RemoteBackend::of) ?: invalid("bad backend")
             val env = message.stringOrNull("env")?.let(RemoteEnvironment::of) ?: invalid("bad env")
-            if (!RemoteConfig.accepts(backend, env, debugBuild)) invalid("backend not available in this build")
+            if (!RemoteConfig.accepts(env, debugBuild)) invalid("environment not available in this build")
             val token = message.stringOrNull("token")?.takeIf(RemoteConfig::isToken) ?: invalid("bad token")
             val mb = message.optJSONObject("mb") ?: invalid("mb missing")
             val mailboxes = RemoteMailboxes(

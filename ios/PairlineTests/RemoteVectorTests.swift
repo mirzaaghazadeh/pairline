@@ -294,12 +294,13 @@ final class RemoteVectorTests: XCTestCase {
         XCTAssertEqual(parsed.mailboxes.quiet, (i["mailboxes"] as! [String: String])["q"])
         XCTAssertEqual(parsed.expiry, UInt64(i["expiry"] as! Int))
 
-        // Unknown parameters are ignored; the other backend and environment round-trip.
+        // Unknown parameters are ignored; the other environment round-trips; the private backend no longer parses (D-108).
         XCTAssertEqual(try RemoteInvitation(string: uri + "&z=1"), invitation)
-        let other = try RemoteInvitation(remoteKey: invitation.remoteKey, secret: invitation.secret, backend: .private,
+        let other = try RemoteInvitation(remoteKey: invitation.remoteKey, secret: invitation.secret, backend: .public,
                                          environment: .production, token: "167__54__xyz~.-_+/=",
                                          mailboxes: invitation.mailboxes, expiry: 1)
         XCTAssertEqual(try RemoteInvitation(string: other.uri), other)
+        XCTAssertThrowsError(try RemoteInvitation(string: uri.replacingOccurrences(of: "&b=public&", with: "&b=private&")))
 
         // Never logged with its secret or token.
         for text in [parsed.redactedDescription, "\(parsed)", String(reflecting: parsed)] {

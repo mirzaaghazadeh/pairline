@@ -16,7 +16,7 @@ class RemoteStoreTest {
     private val kv = MemoryKeyValueStore()
     private val wrapper = TestWrapper()
     private val config = RemoteConfig(
-        RemoteBackend.PRIVATE,
+        RemoteBackend.PUBLIC,
         RemoteEnvironment.DEVELOPMENT,
         RemoteMailboxes("11".repeat(16), "22".repeat(16), "33".repeat(16)),
     )
@@ -73,10 +73,28 @@ class RemoteStoreTest {
     fun aProblemIsRememberedUntilRemoteModeIsTurnedOnAgain() {
         val store = RemoteStore(kv, wrapper)
         store.turnOn(config, "t")
-        store.problem = RemoteStore.Problem.PRIVATE_DATABASE_REFUSED
-        assertEquals(RemoteStore.Problem.PRIVATE_DATABASE_REFUSED, RemoteStore(kv, wrapper).problem)
+        store.problem = RemoteStore.Problem.TOKEN_REJECTED
+        assertEquals(RemoteStore.Problem.TOKEN_REJECTED, RemoteStore(kv, wrapper).problem)
         store.turnOn(config, "t2")
         assertNull(store.problem)
+    }
+
+    /**
+     * What an older version stored for D-092's private database (gone with D-108; only a debug iPhone asked for it)
+     * reads as remote mode off and no problem, never as an error.
+     */
+    @Test
+    fun privateDatabaseSettingsFromAnOlderVersionReadAsOff() {
+        RemoteStore(kv, wrapper).turnOn(config, "t")
+        kv.map["backend"] = "private"
+        kv.map["problem"] = "private_db"
+        val store = RemoteStore(kv, wrapper)
+        assertNull(store.config())
+        assertFalse(store.isOn)
+        assertNull(store.problem)
+        // Turning remote mode on again (the public database) replaces them.
+        store.turnOn(config, "t2")
+        assertEquals(config, RemoteStore(kv, wrapper).config())
     }
 
     @Test

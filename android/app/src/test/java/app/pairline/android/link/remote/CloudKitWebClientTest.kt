@@ -1,7 +1,6 @@
 package app.pairline.android.link.remote
 
 import app.pairline.android.link.remote.CloudKitWebClient.MailboxAddress as Mailbox
-import app.pairline.android.protocol.RemoteBackend as Backend
 import app.pairline.android.protocol.RemoteEnvironment as Env
 import java.net.URLDecoder
 import org.json.JSONObject
@@ -31,14 +30,14 @@ class CloudKitWebClientTest {
     private fun ok(body: String = "{}", token: String? = "next+token/==__") =
         CloudKitWebClient.Response(200, token?.let { mapOf("X-Apple-CloudKit-Web-Auth-Token" to it) } ?: emptyMap(), body)
 
-    private val toBridge = Mailbox(zone = "ToBridge", id = "00112233445566778899aabbccddeeff")
-    private val alert = Mailbox(zone = "ToPhone", id = "ffeeddccbbaa99887766554433221100")
+    private val toBridge = Mailbox(id = "00112233445566778899aabbccddeeff")
+    private val alert = Mailbox(id = "ffeeddccbbaa99887766554433221100")
 
     @Test
     fun storesTheRefreshedTokenWithoutTheTrailingSeparators() {
         val tokens = MemoryTokens("first")
         val http = FakeHttp(mutableListOf(ok(), ok()))
-        val client = CloudKitWebClient(Env.DEVELOPMENT, Backend.PUBLIC, tokens, http)
+        val client = CloudKitWebClient(Env.DEVELOPMENT, tokens, http)
         client.put(alert, "aa".repeat(16), ByteArray(10))
         assertEquals("next+token/==", tokens.token)
         client.put(alert, "bb".repeat(16), ByteArray(10))
@@ -52,7 +51,7 @@ class CloudKitWebClientTest {
     @Test
     fun smallRecordsRideInSealedAndLargeOnesInPayload() {
         val http = FakeHttp(mutableListOf(ok(), ok()))
-        val client = CloudKitWebClient(Env.DEVELOPMENT, Backend.PUBLIC, MemoryTokens("t"), http)
+        val client = CloudKitWebClient(Env.DEVELOPMENT, MemoryTokens("t"), http)
         client.put(alert, "aa".repeat(16), ByteArray(300) { it.toByte() })
         client.put(alert, "bb".repeat(16), ByteArray(4000))
         val small = http.bodies[0].getJSONArray("operations").getJSONObject(0).getJSONObject("record").getJSONObject("fields")
@@ -64,14 +63,15 @@ class CloudKitWebClientTest {
     }
 
     @Test
-    fun thePrivateBackendUsesZonesAndNoMailboxField() {
-        val http = FakeHttp(mutableListOf(ok()))
-        val client = CloudKitWebClient(Env.DEVELOPMENT, Backend.PRIVATE, MemoryTokens("t"), http)
+    fun alwaysThePublicDatabaseWithoutZones() {
+        val http = FakeHttp(mutableListOf(ok(), ok(), ok()))
+        val client = CloudKitWebClient(Env.PRODUCTION, MemoryTokens("t"), http)
         client.put(alert, "aa".repeat(16), ByteArray(20))
-        assertEquals("ToPhone", http.bodies[0].getJSONObject("zoneID").getString("zoneName"))
-        val fields = http.bodies[0].getJSONArray("operations").getJSONObject(0).getJSONObject("record").getJSONObject("fields")
-        assertFalse(fields.has("mailbox"))
-        assertTrue(http.urls[0].contains("/development/private/records/modify?"))
+        client.fetch(toBridge)
+        client.delete(listOf("aa".repeat(16)))
+        assertEquals(3, http.urls.size)
+        http.urls.forEach { assertTrue(it, it.contains("/iCloud.app.pairline.ios/production/public/records/")) }
+        http.bodies.forEach { assertFalse(it.toString(), it.has("zoneID")) }
     }
 
     @Test
@@ -84,7 +84,7 @@ class CloudKitWebClientTest {
             {"recordName":"bad","serverErrorCode":"NOT_FOUND"},
             {"recordName":"empty","fields":{}}]}"""
         val http = FakeHttp(mutableListOf(ok(reply)))
-        val client = CloudKitWebClient(Env.DEVELOPMENT, Backend.PUBLIC, MemoryTokens("t"), http)
+        val client = CloudKitWebClient(Env.DEVELOPMENT, MemoryTokens("t"), http)
         val records = client.fetch(toBridge)
         assertEquals(listOf("a", "b"), records.map { it.name })
         assertArrayEquals(sealedA, records[0].sealed)
@@ -101,14 +101,14 @@ class CloudKitWebClientTest {
                 CloudKitWebClient.TokenRejected::class.java,
             CloudKitWebClient.Response(401, emptyMap(), """{"serverErrorCode":"AUTHENTICATION_FAILED"}""") to
                 CloudKitWebClient.TokenRejected::class.java,
-            CloudKitWebClient.Response(403, emptyMap(),
-                """{"serverErrorCode":"ACCESS_DENIED","reason":"private db access disabled for this account"}""") to
-                CloudKitWebClient.PrivateDatabaseRefused::class.java,
+            // A 403 is a server error like any other, retried later (D-108: no private database to be refused).
+            CloudKitWebClient.Response(403, emptyMap(), """{"serverErrorCode":"ACCESS_DENIED"}""") to
+                CloudKitWebClient.ServerError::class.java,
             CloudKitWebClient.Response(503, emptyMap(), """{"serverErrorCode":"SERVICE_UNAVAILABLE"}""") to
                 CloudKitWebClient.ServerError::class.java,
         )
         for ((response, expected) in cases) {
-            val client = CloudKitWebClient(Env.DEVELOPMENT, Backend.PRIVATE, MemoryTokens("t"), FakeHttp(mutableListOf(response)))
+            val client = CloudKitWebClient(Env.DEVELOPMENT, MemoryTokens("t"), FakeHttp(mutableListOf(response)))
             try {
                 client.fetch(toBridge)
                 fail("expected ${expected.simpleName}")
@@ -121,7 +121,7 @@ class CloudKitWebClientTest {
     @Test
     fun noTokenMeansNoRequest() {
         val http = FakeHttp(mutableListOf())
-        val client = CloudKitWebClient(Env.DEVELOPMENT, Backend.PUBLIC, MemoryTokens(null), http)
+        val client = CloudKitWebClient(Env.DEVELOPMENT, MemoryTokens(null), http)
         try {
             client.fetch(toBridge)
             fail("expected TokenRejected")
@@ -133,7 +133,7 @@ class CloudKitWebClientTest {
     @Test
     fun aFailedRecordInsideA200IsAnError() {
         val reply = """{"records":[{"recordName":"x","serverErrorCode":"QUOTA_EXCEEDED"}]}"""
-        val client = CloudKitWebClient(Env.DEVELOPMENT, Backend.PUBLIC, MemoryTokens("t"), FakeHttp(mutableListOf(ok(reply))))
+        val client = CloudKitWebClient(Env.DEVELOPMENT, MemoryTokens("t"), FakeHttp(mutableListOf(ok(reply))))
         try {
             client.put(alert, "aa".repeat(16), ByteArray(1))
             fail("expected ServerError")

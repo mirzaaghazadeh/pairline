@@ -271,9 +271,9 @@ struct RemoteMailboxes: Equatable {
 /// (`k`, `s` base64url; `t` percent-encoded; `x` Unix seconds). It holds the invitation secret and a web auth token:
 /// only `redactedDescription` (which is also `description`) may be logged.
 struct RemoteInvitation: Equatable, CustomStringConvertible {
+    /// Where the records sit: `public`, the only one (D-108). `private`, D-092's first design, no longer parses.
     enum Backend: String {
         case `public`
-        case `private`
     }
 
     enum Environment: String {

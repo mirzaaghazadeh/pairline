@@ -639,11 +639,11 @@ There are three mailboxes: **B→R alert** (things the user should see: an SMS, 
 (everything else: status, delivery reports, the bridge's address) and **R→B**. A mailbox id is 16 random bytes as
 32 lowercase hex digits, chosen by R.
 
-- **Public backend** (what both apps use, D-108): the public database's default zone; a record's `mailbox` names its
-  mailbox, and only the iCloud user who wrote a record can read it.
-- **Private backend** (D-092's first design, unused): the user's private database, zones `ToPhone` (alert),
-  `ToPhoneQuiet` and `ToBridge`. Apple refuses it to web auth tokens from `CKFetchWebAuthTokenOperation`, which carry
-  none of the private database's PCS keys (HTTP 403 `ACCESS_DENIED`), so no R sends `backend: "private"`.
+The records sit in the public database's default zone (backend `public`, D-108); a record's `mailbox` names its
+mailbox, and only the iCloud user who wrote a record can read it. D-092 first designed a `private` backend in the
+user's private database (zones `ToPhone`, `ToPhoneQuiet` and `ToBridge`), but Apple refuses that database to web auth
+tokens from `CKFetchWebAuthTokenOperation`, which carry none of its PCS keys (HTTP 403 `ACCESS_DENIED`). No R ever
+sent it, and receivers now refuse `private` like any unknown value.
 
 R subscribes to its two mailboxes: the alert one with an alert push that its notification service extension may
 modify (it unseals the record and shows the message or rings the call), the quiet one with a silent push. B can't
@@ -658,7 +658,7 @@ older than one day.
 
 | Type | Direction | Body |
 |------|-----------|------|
-| `remote.config` | R→B | `id`, `on`, `backend` (`private` / `public`), `env` (`production` / `development`), `token` (web auth token), `mb` `{b, a, q}` (the R→B, alert and quiet mailbox ids) → `ok`. `on: false` stops remote mode on B: it stops checking, closes its router mapping and listener, and deletes its records |
+| `remote.config` | R→B | `id`, `on`, `backend` (`public`; D-108), `env` (`production` / `development`), `token` (web auth token), `mb` `{b, a, q}` (the R→B, alert and quiet mailbox ids) → `ok`. `on: false` stops remote mode on B: it stops checking, closes its router mapping and listener, and deletes its records |
 | `remote.token` | R→B | `token`: a fresh web auth token. R sends one in the R→B mailbox every 12 hours, and at once when its records there stay unread for 10 minutes |
 | `remote.addr` | B→R | `v4` (`"203.0.113.5:47830"`) and `v6` (`"[2001:db8::5]:47830"`), either null: where the direct connection listens. Sent (quiet) whenever it changes; each one replaces the previous. Only public addresses: IPv4 not private, carrier-grade NAT, loopback, link-local, multicast, reserved or documentation ranges (so the examples here are refused); IPv6 in 2000::/3, not 2001:db8::/32, 2002::/16 or 2001::/23. R ignores anything else, and connects only to addresses from this message |
 | `remote.state` | B→R | `direct` (`open` / `none` / `blocked`), `reason` (null when open): `cgnat` (the router's external IPv4 is carrier-grade NAT), `no_public_address` (it's private or otherwise not public), `no_mapping` (no NAT-PMP, PCP or UPnP mapping could be made), `not_wifi` (the bridge isn't on Wi-Fi or Ethernet), `listener_failed` (its listener couldn't start). Receivers show unknown codes as no reason |
@@ -789,7 +789,7 @@ that's far away" on the iPhone and accept it only after the person at home allow
    (a raw `+` stays `+`); `v` is `1`; `k` is base64url without padding of a point on P-256 and `s` of 32 bytes; `b` and
    `e` are exactly one of the values in `remote.config`; `t` is non-empty printable ASCII without spaces (0x21–0x7E);
    `m`, `a` and `q` are 32 lowercase hex digits and all different; `x` is 1 to 12 decimal digits. Whether it has
-   expired is checked separately, and release builds refuse `b=public` while that backend is debug-only.
+   expired is checked separately, and release bridges refuse `e=development` (debug iPhones' test environment).
 2. Invitation records (kind `0x02`) are sealed with
    `kI = HKDF-SHA256(is, salt = empty, info = "pairline v1 invite", L = 64)` (B→R the first 32 bytes, R→B the last 32),
    the first 12 bytes of the record id as the nonce and the 27-byte header as associated data.

@@ -1,32 +1,41 @@
-Pairline puts the SIM card of your Android phone on your iPhone. Leave the Android phone in your bag or on your desk, and use its number from the iPhone you carry.
+Pairline puts the SIM card of your Android phone on your iPhone. Leave the Android phone in your bag, on your desk or at home, and use its number from the iPhone you carry.
 
 MESSAGES AND CODES
-• Read and send SMS with the Android phone's number
-• Verification codes are spotted automatically, with a Copy button
-• A notification on your iPhone for every new message
+• Read and send SMS, picture and group messages with the Android phone's number
+• Verification codes are spotted automatically, ready to copy, even in the Dynamic Island
+• Quick replies, scheduled texts and message export
+• Notifications from the Android apps you choose, and replies to them from the iPhone
 
 CALLS
 • Calls to the Android number ring on your iPhone, with the familiar iPhone call screen
-• Answer, decline or hang up from the iPhone, and dial out from its keypad
-• The call audio plays on the Android phone. With the optional Talk on iPhone setup (Android 11 or later), you hear the caller and talk on the iPhone instead; it doesn't work on every Android phone yet
+• Answer, hold, mute or hang up from the iPhone, and call from Recents, Siri or the keypad
+• Talk on iPhone (Android 11 or later, a one-time setup): hear the caller and talk on the iPhone itself, with optional live captions made on the device. It doesn't work on every Android phone yet; without it, the call audio plays on the Android phone
+• Call screening: blocked numbers never ring, and unknown callers can be silenced
+
+CLOUD MODE
+• Leave the Android phone at home, on its charger and Wi-Fi, and keep getting texts, codes and calls anywhere over the internet
+• Messages go through your own iCloud, locked so only your two phones can read them; calls go straight between the phones through your home router, or through a server you run yourself
+• Pair over the internet when the phones are already apart
 
 CONTACTS, CALL HISTORY AND MORE
 • Contacts and call history synced from the Android phone, kept on this iPhone only
 • Dual SIM: choose which SIM sends a message or places a call
-• USSD codes: check your balance or top up
-• The Android phone's battery and signal at a glance, also in a widget
+• Carrier tools: USSD codes, balance, call settings and voicemail
+• The Android phone's battery and signal at a glance, in a widget and on the Lock Screen
+• Turn on the Android phone's hotspot or mobile data, browse its photos, receive its files, and make it ring when it's lost
+• On iPhone, iPad and Mac with Apple silicon
 
 PRIVATE BY DESIGN
-• The two phones talk directly over Bluetooth, encrypted end to end
+• The two phones talk directly over Bluetooth or your Wi-Fi, encrypted end to end
 • No Pairline servers, no accounts, no analytics, no ads, no tracking
 • The source code is public, so anyone can check these promises
 
 HOW IT WORKS
 1. Install the free Pairline Bridge app on the Android phone (Android 9 or later), from getpairline.com
 2. Open Pairline on your iPhone and scan the pairing code the Android phone shows
-3. Keep the two phones within Bluetooth range
+3. Keep the two phones near each other, or turn on Cloud mode
 
 PRICE
-Try every feature free for a week, then buy Pairline once to keep using it. There's no subscription, and nothing is charged automatically. Messages you've already synced stay readable either way.
+Try every feature, Cloud mode included, free for a week. Then buy Pairline once to keep using it, and add Cloud mode with it or later. There's no subscription, and nothing is charged automatically. Messages you've already synced stay readable either way.
 
 Demo mode is always free: it shows the whole app with sample data, no Android phone needed.

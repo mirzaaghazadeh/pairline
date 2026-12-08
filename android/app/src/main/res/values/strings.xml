@@ -183,7 +183,6 @@
     <string name="cloud_off">Leaving this phone at home? Turn on Cloud mode in Pairline on your iPhone to keep calls, texts and codes coming anywhere.</string>
     <string name="cloud_retrying">Cloud mode can\'t reach iCloud right now. Check this phone\'s internet connection; Pairline keeps trying.</string>
     <string name="cloud_paused_token">Cloud mode is paused until your iPhone renews this phone\'s iCloud access. Open Pairline on your iPhone.</string>
-    <string name="cloud_paused_refused">Cloud mode is paused: iCloud doesn\'t let Pairline reach this account from another phone right now.</string>
     <!-- Bluetooth advertising keeps failing (some older phones' chips refuse it). -->
     <string name="bt_cant_advertise">This phone\'s Bluetooth can\'t make it visible, so your iPhone can\'t connect over Bluetooth. Your phones link over Wi-Fi while Pairline is open on the iPhone; Cloud mode keeps texts and codes coming the rest of the time.</string>
     <string name="home_not_paired_body">Pair your iPhone to start using this phone\'s SIM from it.</string>
@@ -526,7 +525,6 @@
     <string name="remote_pair_failed_expired">The iPhone didn\'t answer before the invitation expired. Make a new invitation on your iPhone and try again.</string>
     <string name="remote_pair_failed_timeout">The codes weren\'t confirmed on both phones within 10 minutes. Start again with a new invitation.</string>
     <string name="remote_pair_failed_token">iCloud no longer accepts this invitation. Make a new one on your iPhone.</string>
-    <string name="remote_pair_failed_icloud">Apple doesn\'t let Pairline reach this iCloud account from another phone, so pairing over the internet can\'t work with it right now.</string>
     <string name="remote_pair_failed_bad_answer">The iPhone\'s answer didn\'t pass the checks, so pairing stopped to keep this phone safe. Make a new invitation on your iPhone.</string>
     <string name="remote_pair_failed_internal">Something went wrong on this phone. Try again with a new invitation.</string>
     <!-- On the pairing screen, below the QR code: pairing over the internet with an invitation from the user's own iPhone. -->

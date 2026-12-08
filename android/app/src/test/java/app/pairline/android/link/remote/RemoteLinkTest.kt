@@ -213,12 +213,15 @@ class RemoteLinkTest {
         assertEquals(cloud.lastToken, store.load())
     }
 
+    /** A 403 no longer stops checking (it meant D-092's refused private database, gone with D-108): it's retried. */
     @Test
-    fun aRefusedPrivateDatabaseStopsCheckingToo() {
+    fun aForbiddenReplyIsRetried() {
         on()
         cloud.failures += 403
-        assertNull(link.step())
-        assertEquals(RemoteStore.Problem.PRIVATE_DATABASE_REFUSED, link.state.value.problem)
+        assertEquals(3_000L, link.step())
+        assertTrue(link.state.value.retrying)
+        assertNull(link.state.value.problem)
+        assertNull(store.problem)
     }
 
     @Test
@@ -361,16 +364,18 @@ class RemoteLinkTest {
 
     @Test
     fun remoteConfigIsChecked() {
-        val good = JSONObject().put("t", Msg.REMOTE_CONFIG).put("id", 1).put("on", true).put("backend", "private")
-            .put("env", "development").put("token", "abc").put("mb", JSONObject().put("b", mb.toBridge).put("a", mb.alert).put("q", mb.quiet))
+        val good = JSONObject().put("t", Msg.REMOTE_CONFIG).put("id", 1).put("on", true).put("backend", "public")
+            .put("env", "production").put("token", "abc").put("mb", JSONObject().put("b", mb.toBridge).put("a", mb.alert).put("q", mb.quiet))
         val on = RemoteConfigRequest.parse(good, debugBuild = false) as RemoteConfigRequest.On
-        assertEquals(RemoteBackend.PRIVATE, on.config.backend)
+        assertEquals(RemoteBackend.PUBLIC, on.config.backend)
         assertEquals(mb, on.config.mailboxes)
         assertEquals("abc", on.token)
         assertEquals(RemoteConfigRequest.Off, RemoteConfigRequest.parse(JSONObject().put("on", false), debugBuild = false))
 
         val bad = listOf(
-            JSONObject(good.toString()).put("backend", "public"), // release builds: public only in Production
+            JSONObject(good.toString()).put("env", "development"), // release builds: Production only
+            JSONObject(good.toString()).put("backend", "private"), // D-092's private database, gone with D-108
+            JSONObject(good.toString()).put("backend", "shared"),
             JSONObject(good.toString()).put("env", "staging"),
             JSONObject(good.toString()).put("token", "has space"),
             JSONObject(good.toString()).put("mb", JSONObject().put("b", mb.toBridge).put("a", mb.toBridge).put("q", mb.quiet)),
@@ -384,7 +389,14 @@ class RemoteLinkTest {
                 assertEquals(ErrorCode.INVALID, e.code)
             }
         }
-        assertTrue(RemoteConfigRequest.parse(JSONObject(good.toString()).put("backend", "public"), debugBuild = true) is RemoteConfigRequest.On)
+        assertTrue(RemoteConfigRequest.parse(JSONObject(good.toString()).put("env", "development"), debugBuild = true) is RemoteConfigRequest.On)
+        // Not even a debug build takes the private database any more (D-108).
+        try {
+            RemoteConfigRequest.parse(JSONObject(good.toString()).put("backend", "private"), debugBuild = true)
+            fail("accepted the private database")
+        } catch (e: RequestException) {
+            assertEquals(ErrorCode.INVALID, e.code)
+        }
     }
 
     /**
@@ -399,10 +411,10 @@ class RemoteLinkTest {
         assertEquals(RemoteBackend.PUBLIC, on.config.backend)
         assertEquals(RemoteEnvironment.PRODUCTION, on.config.environment)
 
-        assertTrue(RemoteConfig.accepts(RemoteBackend.PUBLIC, RemoteEnvironment.PRODUCTION, debugBuild = false))
-        assertTrue(RemoteConfig.accepts(RemoteBackend.PRIVATE, RemoteEnvironment.PRODUCTION, debugBuild = false))
-        assertFalse(RemoteConfig.accepts(RemoteBackend.PUBLIC, RemoteEnvironment.DEVELOPMENT, debugBuild = false))
-        assertTrue(RemoteConfig.accepts(RemoteBackend.PUBLIC, RemoteEnvironment.DEVELOPMENT, debugBuild = true))
+        assertTrue(RemoteConfig.accepts(RemoteEnvironment.PRODUCTION, debugBuild = false))
+        assertFalse(RemoteConfig.accepts(RemoteEnvironment.DEVELOPMENT, debugBuild = false))
+        assertTrue(RemoteConfig.accepts(RemoteEnvironment.DEVELOPMENT, debugBuild = true))
+        assertTrue(RemoteConfig.accepts(RemoteEnvironment.PRODUCTION, debugBuild = true))
 
         for (message in listOf(
             JSONObject(testFlight.toString()).put("token", ""),

@@ -273,7 +273,7 @@ final class AppModel: ObservableObject {
     func makeRemotePairing() -> RemotePairing {
         let pairing = RemotePairing(environment: .init(
             identity: { [identity] in try identity.identity() },
-            makeMailbox: { RemoteMailbox(backend: RemoteFeature.backend, ids: $0) },
+            makeMailbox: { RemoteMailbox(ids: $0) },
             fetchToken: { try await RemoteCloud.fetchWebAuthToken() },
             adopt: { [weak self] peer, settings in await self?.adoptRemotePairing(peer: peer, settings: settings) },
             rollBack: { [weak self] in self?.unpair() },

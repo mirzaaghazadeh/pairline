@@ -156,7 +156,7 @@ internal class RemotePairingSteps(
 class RemotePairingFlow(
     private val host: Host,
     private val http: CloudKitWebClient.Http = CloudKitWebClient.HttpsTransport,
-    /** Debug builds take invitations for any backend and environment; release builds as [RemoteConfig.accepts] says. */
+    /** Debug builds take invitations for either environment; release builds as [RemoteConfig.accepts] says. */
     private val debugBuild: Boolean = BuildConfig.DEBUG,
     private val clock: () -> Long = System::currentTimeMillis,
     private val random: SecureRandom = SecureRandom(),
@@ -189,9 +189,6 @@ class RemotePairingFlow(
 
         /** iCloud refused the invitation's token. */
         TOKEN_REJECTED,
-
-        /** Apple refuses the private database to web auth tokens the iPhone minted (D-108). */
-        ICLOUD_REFUSED,
 
         /** The iPhone's answer failed a check (or two different answers came). */
         BAD_ANSWER,
@@ -256,8 +253,7 @@ class RemotePairingFlow(
             val next = when {
                 invitation == null -> State.Refused(Refusal.MALFORMED)
                 invitation.expiresAt * 1000 <= clock() -> State.Refused(Refusal.EXPIRED)
-                !RemoteConfig.accepts(invitation.backend, invitation.environment, debugBuild) ->
-                    State.Refused(Refusal.UNSUPPORTED)
+                !RemoteConfig.accepts(invitation.environment, debugBuild) -> State.Refused(Refusal.UNSUPPORTED)
                 else -> State.Asking(invitation)
             }
             _state.value = next
@@ -310,7 +306,7 @@ class RemotePairingFlow(
     private suspend fun pair(id: Int, invitation: RemoteInvitation) {
         val tokens = MemoryTokenStore(invitation.token)
         val config = RemoteConfig.of(invitation)
-        val client = CloudKitWebClient(invitation.environment, invitation.backend, tokens, http)
+        val client = CloudKitWebClient(invitation.environment, tokens, http)
         val toBridge = config.address(MailboxSlot.TO_BRIDGE)
         val alert = config.address(MailboxSlot.ALERT)
         val expires = invitation.expiresAt * 1000
@@ -349,8 +345,6 @@ class RemotePairingFlow(
             fail(id, e.reason)
         } catch (_: CloudKitWebClient.TokenRejected) {
             fail(id, Failure.TOKEN_REJECTED)
-        } catch (_: CloudKitWebClient.PrivateDatabaseRefused) {
-            fail(id, Failure.ICLOUD_REFUSED)
         } catch (e: RemotePairingSteps.BadAnswer) {
             Log.w(TAG, "the iPhone's answer failed a check (${e.message})")
             fail(id, Failure.BAD_ANSWER)
@@ -380,8 +374,6 @@ class RemotePairingFlow(
                 return
             } catch (e: CloudKitWebClient.TokenRejected) {
                 throw e
-            } catch (e: CloudKitWebClient.PrivateDatabaseRefused) {
-                throw e
             } catch (e: CloudKitWebClient.ServerError) {
                 // Refused inside a good reply: a retry of a record that did arrive. Anything else is retried.
                 if (e.status == 200) return
@@ -400,11 +392,9 @@ class RemotePairingFlow(
         try {
             val now = clock()
             val mine = client.fetch(box).filter { steps.receive(it.name, it.sealed, now) }.map { it.name }
-            client.delete(box, mine)
+            client.delete(mine)
             trouble(id, false)
         } catch (e: CloudKitWebClient.TokenRejected) {
-            throw e
-        } catch (e: CloudKitWebClient.PrivateDatabaseRefused) {
             throw e
         } catch (e: IOException) {
             Log.w(TAG, "couldn't read the mailbox (${RemoteLink.describe(e)})")

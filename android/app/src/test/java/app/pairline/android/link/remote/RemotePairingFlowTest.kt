@@ -158,14 +158,15 @@ class RemotePairingFlowTest {
         assertEquals(State.Refused(Refusal.MALFORMED), flow.state.value)
         flow.open(link(expiresAt = clock.get() / 1000))
         assertEquals(State.Refused(Refusal.EXPIRED), flow.state.value)
+        // D-092's private database is gone (D-108): its invitations don't parse, in any build.
+        flow.open(link(backend = "private"))
+        assertEquals(State.Refused(Refusal.MALFORMED), flow.state.value)
         // A release build: the public database only in Production, which is what a TestFlight iPhone invites with.
         flow = flow(debugBuild = false)
         flow.open(link(backend = "public"))
         assertEquals(State.Refused(Refusal.UNSUPPORTED), flow.state.value)
-        flow.open(link(backend = "private"))
-        assertTrue(flow.state.value is State.Asking)
-        flow.cancel()
-        flow = flow(debugBuild = false)
+        flow.open(link(backend = "private", environment = "production"))
+        assertEquals(State.Refused(Refusal.MALFORMED), flow.state.value)
         flow.open(link(backend = "public", environment = "production"))
         assertTrue(flow.state.value is State.Asking)
     }

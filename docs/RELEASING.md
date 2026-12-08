@@ -118,20 +118,14 @@ release note names the git tag and commit (`ios-v<version>`).
 3. Uploading doesn't submit anything. Attach the build to the version in App Store Connect and submit it for review
    when it's time; `Info.plist` already answers the export-compliance question (D-035).
 
-### A TestFlight build with Cloud mode (D-092)
+### Cloud mode in every build (D-092, D-110)
 
-Until Cloud mode ships in the App Store build (on the public database, D-108), only test builds have it. A build for
-TestFlight testers gets it by archiving with one extra compilation condition:
+Every build has Cloud mode since D-110; the `PAIRLINE_CLOUD_TESTFLIGHT` condition that once kept it to TestFlight is
+gone, so one archive serves TestFlight and the App Store. A Release build reaches CloudKit's **Production** environment
+(distribution signing; the export sets `aps-environment` to production) and uses the public database there, with the
+Production API token in `RemoteCloud`; debug builds use Development. Before a version that changes Cloud mode's records
+goes out, deploy the CloudKit schema to Production (CloudKit Console or `cktool`).
 
-```sh
-xcodebuild -scheme Pairline -configuration Release -destination 'generic/platform=iOS' \
-  -archivePath build/Pairline-testflight.xcarchive archive "${AUTH[@]}" \
-  SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) PAIRLINE_CLOUD_TESTFLIGHT'
-```
-
-Exported for App Store Connect as above, it reaches CloudKit's **Production** environment (distribution signing; the
-export sets `aps-environment` to production) and uses the public database there, with the Production API token in
-`RemoteCloud`. It turns Cloud mode on only where it runs from TestFlight (a sandbox receipt); installed from the App
-Store it behaves like any other build. **Never submit a build made this way for App Review:** review runs with a
-sandbox receipt too, so the reviewer would see Cloud mode and its purchases, which App Store users don't get. Builds
-for review are archived without the condition.
+A version that sells Cloud mode submits its in-app purchases with it: `app.pairline.ios.remote` and
+`app.pairline.ios.fullcloud` each need a review screenshot (the paywall with "Add Cloud mode" on), and they're added to
+the review submission next to the version (`asc review items add --item-type inAppPurchases`).

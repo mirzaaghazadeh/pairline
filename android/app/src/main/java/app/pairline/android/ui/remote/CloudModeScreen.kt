@@ -188,8 +188,6 @@ private fun cloudStatus(remote: RemoteStatus, way: ConnectionWay?): Triple<Strin
     !remote.on -> Triple(stringResource(R.string.cloud_state_off), stringResource(R.string.cloud_turn_on), Tone.NEUTRAL)
     remote.problem == RemoteStore.Problem.TOKEN_REJECTED ->
         Triple(stringResource(R.string.cloud_state_paused), stringResource(R.string.cloud_paused_token), Tone.WARN)
-    remote.problem == RemoteStore.Problem.PRIVATE_DATABASE_REFUSED ->
-        Triple(stringResource(R.string.cloud_state_paused), stringResource(R.string.cloud_paused_refused), Tone.WARN)
     remote.retrying -> Triple(stringResource(R.string.state_cloud_offline), stringResource(R.string.cloud_retrying), Tone.WARN)
     way == ConnectionWay.CLOUD_ICLOUD ->
         Triple(stringResource(way.label), stringResource(R.string.home_via_icloud_body), Tone.GOOD)

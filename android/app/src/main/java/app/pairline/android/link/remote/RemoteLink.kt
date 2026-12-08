@@ -236,13 +236,13 @@ class RemoteLink(
         sent: Map<MailboxSlot, List<String>>,
         farewell: JSONObject?,
     ) {
-        val c = CloudKitWebClient(config.environment, config.backend, MemoryTokenStore(token), http)
+        val c = CloudKitWebClient(config.environment, MemoryTokenStore(token), http)
         try {
             if (farewell != null && peer != null) {
                 val item = Outgoing(MailboxSlot.QUIET, farewell.toString().toByteArray(Charsets.UTF_8), clock(), Mailbox.newRecordId(random))
                 c.put(config.address(item.slot), Hex.encode(item.recordId), seal(peer, item))
             }
-            sent.forEach { (slot, names) -> names.chunked(DELETE_BATCH).forEach { c.delete(config.address(slot), it) } }
+            sent.values.forEach { names -> names.chunked(DELETE_BATCH).forEach(c::delete) }
         } catch (e: Exception) {
             Log.w(TAG, "couldn't delete every record (${describe(e)})")
         }
@@ -292,9 +292,6 @@ class RemoteLink(
         } catch (_: CloudKitWebClient.TokenRejected) {
             stopFor(RemoteStore.Problem.TOKEN_REJECTED)
             return null
-        } catch (_: CloudKitWebClient.PrivateDatabaseRefused) {
-            stopFor(RemoteStore.Problem.PRIVATE_DATABASE_REFUSED)
-            return null
         } catch (e: Exception) {
             // Network, CloudKit or a Keystore that isn't ready yet: try again later.
             val wait = backoff(++failures)
@@ -316,7 +313,7 @@ class RemoteLink(
         val config = store.config() ?: return null
         val peer = peerKey() ?: return null
         val c = client?.takeIf { it.first == config }?.second
-            ?: CloudKitWebClient(config.environment, config.backend, store, http).also { client = config to it }
+            ?: CloudKitWebClient(config.environment, store, http).also { client = config to it }
         return Ready(config, peer, c)
     }
 
@@ -358,7 +355,7 @@ class RemoteLink(
         store.markHandled(handled, now)
         if (messages.isNotEmpty()) lastReceived = now
         messages.forEach(deliver)
-        ready.client.delete(box, records.map { it.name })
+        ready.client.delete(records.map { it.name })
         // Which kinds of message came (never their contents), and why any record was dropped.
         val kinds = messages.joinToString(", ") { it.optString("t", "?") }
         val why = if (dropped.isEmpty()) "" else " (" + dropped.entries.joinToString(", ") { "${it.key}: ${it.value}" } + ")"
@@ -406,7 +403,7 @@ class RemoteLink(
         val cutoff = clock() - SENT_KEEP_MS
         for (slot in listOf(MailboxSlot.ALERT, MailboxSlot.QUIET)) {
             store.sentBefore(slot, cutoff).chunked(DELETE_BATCH).forEach { names ->
-                ready.client.delete(ready.config.address(slot), names)
+                ready.client.delete(names)
                 store.dropSent(slot, names)
             }
         }
@@ -418,8 +415,6 @@ class RemoteLink(
             TAG,
             when (problem) {
                 RemoteStore.Problem.TOKEN_REJECTED -> "iCloud refused the web auth token; waiting for a new one from the iPhone"
-                RemoteStore.Problem.PRIVATE_DATABASE_REFUSED ->
-                    "Apple refuses this account's private database to web clients; waiting for a new token"
             },
         )
         publish()
