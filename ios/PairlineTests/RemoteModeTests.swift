@@ -7,35 +7,60 @@ import XCTest
 // LinkManager) and the remote pairing state machine, against an in-memory mailbox instead of CloudKit.
 
 /// An in-memory iCloud mailbox: what the iPhone sends lands in `.toBridge` (and in `sent`).
+/// Behind one lock: a pairing that ends starts its clean-up task while its poll may still be deleting, so two calls
+/// can arrive at once from different threads (CloudKit takes that; a plain class's dictionaries don't).
 final class FakeMailbox: RemoteMailboxing {
-    var boxes: [RemoteMailbox.Box: [RemoteMailbox.Record]] = [:]
-    private(set) var sent: [RemoteMailbox.Record] = []
-    private(set) var deleted: [RemoteMailbox.Box: [String]] = [:]
-    private(set) var prepared = 0
-    private(set) var tornDown = 0
+    private struct State {
+        var boxes: [RemoteMailbox.Box: [RemoteMailbox.Record]] = [:]
+        var sent: [RemoteMailbox.Record] = []
+        var deleted: [RemoteMailbox.Box: [String]] = [:]
+        var prepared = 0
+        var tornDown = 0
+    }
+    private let lock = NSLock()
+    private var state = State()
 
-    func prepare() async throws { prepared += 1 }
-    func tearDown() async throws { tornDown += 1 }
+    private func locked<T>(_ body: (inout State) -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body(&state)
+    }
+
+    var boxes: [RemoteMailbox.Box: [RemoteMailbox.Record]] {
+        get { locked { $0.boxes } }
+        set { locked { $0.boxes = newValue } }
+    }
+    var sent: [RemoteMailbox.Record] { locked { $0.sent } }
+    var deleted: [RemoteMailbox.Box: [String]] { locked { $0.deleted } }
+    var prepared: Int { locked { $0.prepared } }
+    var tornDown: Int { locked { $0.tornDown } }
+
+    func prepare() async throws { locked { $0.prepared += 1 } }
+    func tearDown() async throws { locked { $0.tornDown += 1 } }
 
     func send(_ sealed: Data, name: String) async throws {
         let record = RemoteMailbox.Record(name: name, sealed: sealed)
-        sent.append(record)
-        boxes[.toBridge, default: []].append(record)
+        locked { state in
+            state.sent.append(record)
+            state.boxes[.toBridge, default: []].append(record)
+        }
     }
 
     func pending(in box: RemoteMailbox.Box, limit: Int) async throws -> [RemoteMailbox.Record] {
-        Array(boxes[box, default: []].prefix(limit))
+        locked { Array($0.boxes[box, default: []].prefix(limit)) }
     }
 
     func delete(names: [String], in box: RemoteMailbox.Box) async throws {
-        deleted[box, default: []] += names
-        boxes[box]?.removeAll { names.contains($0.name) }
+        locked { state in
+            state.deleted[box, default: []] += names
+            state.boxes[box]?.removeAll { names.contains($0.name) }
+        }
     }
 
     /// Puts a record where the bridge (or this iPhone) would, named after its record id unless `name` says otherwise.
     func put(_ sealed: Data, in box: RemoteMailbox.Box, name: String? = nil) {
         let name = name ?? (try! MailboxHeader(parsing: sealed)).recordName
-        boxes[box, default: []].append(RemoteMailbox.Record(name: name, sealed: sealed))
+        locked { $0.boxes[box, default: []].append(RemoteMailbox.Record(name: name, sealed: sealed)) }
     }
 }
 
