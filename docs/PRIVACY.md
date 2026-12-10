@@ -124,7 +124,7 @@ never what's in them, which only your two phones can unlock.
 | Android bridge, unless you turn it off | `api.github.com` once a day, and GitHub's download servers when you tap Update | Checks for a newer Pairline Bridge release. The request carries no user data; GitHub sees your IP address and that a Pairline app asked (D-041). The downloaded APK stays in the app's private cache until Android has it, and is installed only after you confirm on Android's screen (D-042) |
 | iPhone app | Your bridge phone over Bluetooth LE and local Wi-Fi | The link |
 | iPhone app | Apple App Store (StoreKit) | Purchases |
-| iPhone app | `api.revenuecat.com`, and `api-production.8-lives-cat.io` (RevenueCat's backup address) only when that can't be reached | Records and reads purchases (D-111): when Pairline starts or comes back to the screen, and when you buy or restore. What it sends is under "RevenueCat" below |
+| iPhone app | RevenueCat: `api.revenuecat.com`; its backups `api.rc-backup.com` and `api-production.8-lives-cat.io` only when that can't be reached; `config.revenuecat-static.com` for the SDK's own settings files. RevenueCat's settings can add other addresses of its own | Records and reads purchases (D-111): when Pairline starts or comes back to the screen, and when you buy or restore. What it sends is under "RevenueCat" below; the settings files are plain downloads with no ID or device details |
 | Android bridge, only while internet sharing is on (M8) | The sites your iPhone visits | Forwards your iPhone's own traffic; Pairline starts no connections of its own |
 | Android bridge, only with Talk on iPhone | This phone's own Wireless debugging on `127.0.0.1`; its port is found from this phone's own `_adb-tls-*` announcements on the Wi-Fi network | Pairs with it once and starts Pairline's helper (D-054). Never connects to another device's Wireless debugging |
 | Android bridge, only with remote mode on | `api.apple-cloudkit.com` (Apple's CloudKit Web Services) | Writes and reads the sealed remote-mode records in your iCloud, with your iCloud web access token; Apple sees the bridge's IP address. Checks every 3 seconds on the charger; on battery every 5 seconds for 2 minutes after hearing from the iPhone, otherwise every 10 seconds (D-102); not at all while a local link is up. On home Wi-Fi with the phone on its charger that's about 29,000 small requests a day |
@@ -173,7 +173,8 @@ It's set up to send as little as it can, and `ios-policy-check.sh` fails the bui
   Pairline came from the App Store or TestFlight; whether it's in the background. Like any server, RevenueCat sees the
   iPhone's IP address.
 - **When Pairline starts or comes back to the screen** (at most every few minutes, from its cache otherwise): the
-  SDK asks for that ID's purchases and for the app's product setup.
+  SDK asks for that ID's purchases, the app's product setup and its own settings. The settings files themselves come
+  from `config.revenuecat-static.com` as plain downloads, with none of the details above.
 - **When you buy or restore:** Apple's signed record of the purchase (product, date, price and currency, App Store
   country, Apple's transaction IDs) and of the app download (when it was first downloaded, and which version). Apple
   puts its own device check in both: a one-way hash of the iPhone's device identifier mixed with a random value, which

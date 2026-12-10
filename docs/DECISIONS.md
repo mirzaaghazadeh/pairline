@@ -2148,9 +2148,10 @@ App Privacy answer "Data Not Collected" (D-097, D-110), from the release that sh
 - **The dependency:** RevenueCat's `purchases-ios-spm` (the Swift Package Manager copy of `purchases-ios`), MIT
   License, pinned to 5.108.0 with `exactVersion`, product `RevenueCat` only (no `RevenueCatUI`). Why: the
   maintainer's other apps already sell through RevenueCat, so Pairline's sales, refunds and customers appear in the same
-  place, checked with Apple by RevenueCat's server. **It makes network calls of its own**, to `api.revenuecat.com` (backup
-  address `api-production.8-lives-cat.io`): what it sends was read from that version's source and is listed in
-  PRIVACY.md's "RevenueCat" section. An upgrade is a new entry here and a fresh read of what it sends.
+  place, checked with Apple by RevenueCat's server. **It makes network calls of its own**, to `api.revenuecat.com` (backups
+  `api.rc-backup.com` and `api-production.8-lives-cat.io`) and `config.revenuecat-static.com` (its settings files, seen
+  on a Simulator launch; RevenueCat's settings can name further addresses of its own): what it sends was read from
+  that version's source and is listed in PRIVACY.md's "RevenueCat" section. An upgrade is a new entry here and a fresh read of what it sends.
 - **Set up to send as little as it can** (`RevenueCatStore`): StoreKit 2, an anonymous RevenueCat ID made on the
   iPhone, `deviceIdentifierCollectionMode: .manualOnly` (no device-identifier header, no identifier collection),
   `adTrackingEnabled: false`, `diagnosticsEnabled: false`, log level warn. No log-in, no customer attributes, no
