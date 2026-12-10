@@ -5,7 +5,8 @@ SIM in your Android phone, over the encrypted link in `../docs/PROTOCOL.md`.
 
 - **Project:** XcodeGen `project.yml`. The generated `.xcodeproj` isn't committed; run `xcodegen generate`.
 - **Versions:** bundle ID `app.pairline.ios` (provisional, D-007), iOS 16+, Swift 6.4 toolchain in Swift 5 mode
-  (D-024), SwiftUI. Apple frameworks only; no third-party code.
+  (D-024), SwiftUI. Apple frameworks, plus RevenueCat's purchases SDK (Swift Package Manager, pinned in
+  `project.yml`, D-111); no other third-party code.
 - **Targets:** `Pairline` (app), `PairlineWidget` (WidgetKit: bridge battery, signal, link state), `PairlineTests`.
 - **Capabilities:** Background Modes `bluetooth-central` (`audio` from M6), In-App Purchase, App Group
   `group.app.pairline.ios` (app + widget). Hotspot Configuration comes with M5.
@@ -21,7 +22,7 @@ SIM in your Android phone, over the encrypted link in `../docs/PROTOCOL.md`.
 | `Pairline/Bridge` | The `BridgeLink` interface, sync engine and status dashboard |
 | `Pairline/Data` | SQLite store |
 | `Pairline/Messages`, `Calls`, `Contacts`, `Settings`, `Onboarding`, `Pairing` | Screens and their logic |
-| `Pairline/Store` | StoreKit 2 trial and purchase (D-017), paywall, `Pairline.storekit` for local testing |
+| `Pairline/Store` | Trial and purchase (D-017) through RevenueCat with the device's own StoreKit 2 transactions (D-111), paywall, `Pairline.storekit` for local testing |
 | `Pairline/Demo` | Demo bridge with localized sample data (D-020) |
 | `PairlineWidget`, `Shared` | The widget and the status snapshot it shares with the app |
 | `PairlineTests` | Protocol vectors, session/link against an in-test bridge, codecs, data, OTP, trial, StoreKit |

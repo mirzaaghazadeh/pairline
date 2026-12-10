@@ -13,7 +13,7 @@ Everything the App Store product page needs, kept as source so it can be regener
 | `events/<event>/`, `events.html`, `upload-event.sh` | In-app events: each folder has `event.env` (type, purpose, priority, deep link, dates) and the name and descriptions per locale; `events.html` renders the text-free card and details-page images; `upload-event.sh` creates or updates the event with the `asc` CLI and never submits it |
 | `custom-pages/<page>/`, `upload-custom-page.sh` | Custom product pages: `page.env` (name, slide order) and each locale's promotional text and search keywords; `upload-custom-page.sh` fills in whatever is missing in App Store Connect (localizations, screenshots in that order, keywords) and never submits |
 | `accessibility.md` | The Accessibility Nutrition Labels (D-091): what's claimed per device family, the audit behind each, when to publish, and the rules that keep them true |
-| `privacy.json` | The App Privacy declaration ("Data Not Collected"), applied and published with `asc web privacy` (needs an `asc web auth login` session) |
+| `privacy.json` | The App Privacy declaration (Purchase History, not linked to you, App Functionality, since D-111), applied and published with `asc web privacy` (needs an `asc web auth login` session; check the tokens with `asc web privacy catalog` and run `plan` before `apply`) |
 | `../screenshots/ipad/<lang>/` | iPad Pro 13-inch (M5) Simulator captures (2064 x 2752, flattened), framed by `slides.html#device=ipad` |
 | `../screenshots/duo/<lang>/` | iPhone Duo Simulator captures of the inner display, open, in landscape (2853 x 2007), framed by `slides.html#device=duo` |
 | `api/` | Small App Store Connect API scripts (Python standard library + `openssl`): `iap.py` sets up the two in-app purchases, `app_setup.py` the price, availability and content rights. Both are idempotent |
@@ -86,8 +86,11 @@ account). "Pairline" alone is taken on the App Store, so the store name is "Pair
   screenshots for all four sizes, waiting to be submitted. Link to one with the page's `?ppid=` URL (App Store Connect
   shows it). Search keywords can only be added once the app is released in that locale; then run
   `ASC_PROFILE=<profile> ./upload-custom-page.sh <page>` for each page to add them. A keyword leads to one page only.
-- **App Privacy:** "Data Not Collected" (`docs/PRIVACY.md`: no content leaves the user's two phones unsealed), kept
-  when Cloud mode shipped in the App Store build (D-110). **Open question** (D-108): Cloud mode's sealed records sit in
+- **App Privacy:** from the release that ships RevenueCat (D-111), Purchases › Purchase History, not linked to the
+  user, not used for tracking, App Functionality (`privacy.json`): RevenueCat keeps the purchase record under an
+  anonymous ID, and its SDK's privacy manifest declares the same. Apply and publish it with that release's submission,
+  never before: until then the live answer stays "Data Not Collected" (`docs/PRIVACY.md`: no content leaves the user's
+  two phones unsealed), kept when Cloud mode shipped in the App Store build (D-110). **Open question** (D-108): Cloud mode's sealed records sit in
   Pairline's public CloudKit database, where the developer account can see that they exist, their sizes and times and
   a per-container id of the iCloud account that wrote them, for seconds to at most a day, never their contents.
   Apple's page (developer.apple.com/app-store/app-privacy-details) counts data as collected when it's kept "in a

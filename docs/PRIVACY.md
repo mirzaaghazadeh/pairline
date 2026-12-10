@@ -6,11 +6,14 @@ Any change that adds or changes a data flow or permission must update this file 
 
 ## Short version
 
-- **Pairline has no servers in version 1.** Nothing about you is sent to us.
+- **Pairline has no servers of its own.** The only thing about you we can see is what you bought in the iPhone app,
+  through RevenueCat, under a random ID (D-111).
 - **Your data moves only between your two phones.** Messages, contacts, call history and call audio go
   directly between them, encrypted.
-- **Only two outside companies are involved, and neither gets your data:** Apple, when you buy something in the
-  iPhone app, and GitHub, which the Android app asks once a day whether a new version exists (you can turn that off).
+- **Only three outside companies are involved, and none gets your messages, contacts or calls:** Apple, when you buy
+  something in the iPhone app; RevenueCat, which keeps the record of that purchase for us under a random ID, with no
+  name, email or Apple Account (D-111, details below); and GitHub, which the Android app asks once a day whether a new
+  version exists (you can turn that off).
 - **Cloud mode (off unless you turn it on; "remote mode" in the code, D-092, D-094)** lets the phones work over the
   internet while apart, through your own iCloud: Apple
   stores records locked with keys only your two phones hold, and can see that your phones exchange them, not what
@@ -56,7 +59,7 @@ Any change that adds or changes a data flow or permission must update this file 
 | Pairing keys | No | — | Android Keystore-protected storage; iOS Secure Enclave or Keychain | Until unpair |
 | Pairing code (the QR code's one-time secret) | Only as the QR code on your screen | — | Bridge app memory only, never on disk or in logs | 5 minutes, or until used once |
 | SMS on the bridge | — | — | Pairline keeps no copy: it reads Android's own SMS store when the iPhone asks, and Android stores messages sent from the iPhone in its Sent box as usual | — |
-| Purchases | Yes | Apple (App Store) | Apple | Apple's policy. Pairline only checks Apple-signed transactions on the device |
+| Purchases (what you bought, when, its price and the App Store country, Apple's transaction IDs) | Yes | Apple (App Store), and RevenueCat for the iPhone app (D-111; what it receives is under "RevenueCat" below) | Apple; RevenueCat, under a random ID made on the iPhone (`$RCAnonymousID:` and 32 hex digits), with no name, email or Apple Account | Apple's policy; RevenueCat keeps it while Pairline uses RevenueCat, and we have it deleted when you ask. The iPhone also checks Apple-signed transactions on the device, so a purchase unlocks without RevenueCat |
 | App logs, including a crash's code locations | Only if you choose to share them | Wherever you send them | On the device, last 7 days, readable by you | Rolling |
 | Backups of the Android app's data | No | — | The Android app opts out of Google cloud backup and of copying to a new phone | — |
 
@@ -121,6 +124,7 @@ never what's in them, which only your two phones can unlock.
 | Android bridge, unless you turn it off | `api.github.com` once a day, and GitHub's download servers when you tap Update | Checks for a newer Pairline Bridge release. The request carries no user data; GitHub sees your IP address and that a Pairline app asked (D-041). The downloaded APK stays in the app's private cache until Android has it, and is installed only after you confirm on Android's screen (D-042) |
 | iPhone app | Your bridge phone over Bluetooth LE and local Wi-Fi | The link |
 | iPhone app | Apple App Store (StoreKit) | Purchases |
+| iPhone app | `api.revenuecat.com`, and `api-production.8-lives-cat.io` (RevenueCat's backup address) only when that can't be reached | Records and reads purchases (D-111): when Pairline starts or comes back to the screen, and when you buy or restore. What it sends is under "RevenueCat" below |
 | Android bridge, only while internet sharing is on (M8) | The sites your iPhone visits | Forwards your iPhone's own traffic; Pairline starts no connections of its own |
 | Android bridge, only with Talk on iPhone | This phone's own Wireless debugging on `127.0.0.1`; its port is found from this phone's own `_adb-tls-*` announcements on the Wi-Fi network | Pairs with it once and starts Pairline's helper (D-054). Never connects to another device's Wireless debugging |
 | Android bridge, only with remote mode on | `api.apple-cloudkit.com` (Apple's CloudKit Web Services) | Writes and reads the sealed remote-mode records in your iCloud, with your iCloud web access token; Apple sees the bridge's IP address. Checks every 3 seconds on the charger; on battery every 5 seconds for 2 minutes after hearing from the iPhone, otherwise every 10 seconds (D-102); not at all while a local link is up. On home Wi-Fi with the phone on its charger that's about 29,000 small requests a day |
@@ -146,14 +150,41 @@ known-device list ship inside the app, so nothing else is downloaded.
 Links you tap in Settings (the source code, Pairline's Telegram news channel and help group for your language) are
 handed to your browser or the Telegram app; the bridge doesn't open them itself.
 
-**iPhone app:** it makes no network requests of its own; the only outside party is Apple (StoreKit, App Store
-purchases and restores, and iCloud with its push service while remote mode is on). Links you tap — the bridge download page `getpairline.com`, the privacy policy, the terms,
+**iPhone app:** its only requests are RevenueCat's, for purchases (D-111, below); the other outside party is Apple
+(StoreKit, App Store purchases and restores, and iCloud with its push service while remote mode is on). Links you tap — the bridge download page `getpairline.com`, the privacy policy, the terms,
 the source code, Pairline's Telegram news channel and help group (`t.me`, for the app's language), or a link inside a
 message — open in Safari or the Telegram app, only when you tap them. The Telegram help group is public, and the app
 says so next to the link. **Debug builds only** (never
 release builds, checked by CI with `ios-policy-check.sh`): the app can connect to a test bridge on `127.0.0.1`
 (loopback, D-018) instead of Bluetooth, can pair from a `pairline://pair` link instead of the camera, and copies each
 log line, already redacted, to the iPhone's system log, which a connected Mac can read.
+
+### RevenueCat (iPhone app, D-111)
+
+The iPhone app buys and restores through RevenueCat's SDK (`purchases-ios`, MIT License, one pinned version), and
+RevenueCat keeps the record of what was bought, so the purchase unlocks again after a reinstall and we can see sales.
+It's set up to send as little as it can, and `ios-policy-check.sh` fails the build if that setup changes:
+
+- **Who you are to RevenueCat:** a random ID the SDK makes on the iPhone the first time (`$RCAnonymousID:` and 32 hex
+  digits), kept in the app's own storage. Never a name, email, phone number or Apple Account, and Pairline never
+  calls the SDK's log-in or customer-attribute functions.
+- **On every request:** that ID; Pairline's public RevenueCat key, version and bundle ID; the SDK's version; the iPhone
+  model (e.g. `iPhone17,1`) and iOS version; up to three of your preferred languages; the App Store country; whether
+  Pairline came from the App Store or TestFlight; whether it's in the background. Like any server, RevenueCat sees the
+  iPhone's IP address.
+- **When Pairline starts or comes back to the screen** (at most every few minutes, from its cache otherwise): the
+  SDK asks for that ID's purchases and for the app's product setup.
+- **When you buy or restore:** Apple's signed record of the purchase (product, date, price and currency, App Store
+  country, Apple's transaction IDs) and of the app download (when it was first downloaded, and which version). Apple
+  puts its own device check in both: a one-way hash of the iPhone's device identifier mixed with a random value, which
+  RevenueCat can't turn back into the identifier because it never gets it. Also whether Pairline asked for permission to track you, which it never does, so this always says "not determined".
+  RevenueCat checks the record with Apple using our App Store keys.
+- **Not sent:** the iPhone's device identifier (IDFV) or advertising identifier (IDFA): the SDK's device-identifier
+  collection is off (`.manualOnly`). Its ad-event and diagnostics features are off and never called, and Pairline
+  doesn't use its paywall screens. Nothing about your messages, contacts, calls, pairing or how you use Pairline.
+
+RevenueCat's own privacy policy: https://www.revenuecat.com/privacy. When RevenueCat can't be reached, the app reads
+the Apple-signed transactions on the iPhone instead, so what you bought still unlocks.
 
 ## Permissions
 
@@ -217,7 +248,7 @@ log line, already redacted, to the iPhone's system log, which a connected Mac ca
 | Photo picker (no prompt, D-089) | The composer's picture button uses iOS's own picker, which runs outside Pairline: Pairline gets only the one photo you choose, never the library | — |
 | Add to Photos (`NSPhotoLibraryAddUsageDescription`, D-097) | Only when you choose Save Image or Save Video in the share sheet for a file the bridge phone sent: iOS adds that file to your library. Add-only: Pairline can't read or list your photos | The first time you choose Save Image or Save Video |
 | Siri and Shortcuts (no prompt) | "Call with Pairline" calls the number you give it; runs only when you run it (D-074) | — |
-| In-App Purchase (no prompt) | The free 7-day trial, the one-time purchase (D-017, D-036), and Cloud mode: bought with it as one purchase, or as a one-time add-on later (D-093) | — |
+| In-App Purchase (no prompt) | The free 7-day trial, the one-time purchase (D-017, D-036), and Cloud mode: bought with it as one purchase, or as a one-time add-on later (D-093). Bought and recorded through RevenueCat (D-111) | — |
 | App Group `group.app.pairline.ios` (no prompt) | Shares the bridge status with Pairline's widget | — |
 | Live Activities (`NSSupportsLiveActivities`, no prompt) | The bridge status on the Lock Screen and in the Dynamic Island (D-053). You can turn it off in Pairline's Settings or for Pairline in iOS Settings | — |
 | Local Network (`NSLocalNetworkUsageDescription`, Bonjour service `_pairline._tcp`) (M5) | The Wi-Fi link: find the bridge phone on your Wi-Fi network and connect to it. Only local addresses, only your paired bridge | The first time Pairline looks for the bridge on Wi-Fi |
@@ -229,12 +260,16 @@ log line, already redacted, to the iPhone's system log, which a connected Mac ca
 Each iPhone bundle (the app, the widget, the share and notification extensions) carries Apple's privacy manifest,
 `PrivacyInfo.xcprivacy` (D-097): no tracking, no tracking domains, no collected data, and the reason for each
 "required reason" API it uses (settings in user defaults, file dates and free space in its own containers, the
-keyboards' languages for the first language). None of them sends anything anywhere.
+keyboards' languages for the first language). None of them sends anything anywhere. RevenueCat's SDK brings its own
+manifest (`RevenueCat_RevenueCat.bundle`), which declares one collected data type: purchase history, not linked to
+you, not used for tracking, for the app's functionality. The App Store's App Privacy answer says the same, and
+`ios-policy-check.sh` fails the build if that manifest changes (D-111).
 
 ## Things Pairline will never do
 
 - Upload your messages, contacts, call history, audio or files to any server.
-- Include analytics, advertising or tracking code.
+- Include analytics, advertising or tracking. (RevenueCat's SDK, for purchases, can report ad revenue and
+  attribution for apps that use them; Pairline turns that off and never calls it, D-111.)
 - Look up your IP address or location with third-party services.
 - Download routing lists, device lists or anything else from third-party sites.
 - Install updates without asking you.

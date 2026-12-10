@@ -3,7 +3,9 @@ import StoreKitTest
 import XCTest
 @testable import Pairline
 
-/// Purchases against the local StoreKit configuration (Pairline.storekit), no Apple servers.
+/// Purchases against the local StoreKit configuration (Pairline.storekit), no Apple servers. They run on
+/// `StoreKitStore`, StoreKit 2 alone: the same Apple-signed transactions the app reads alongside RevenueCat (D-111),
+/// which can't run here without its servers; `RevenueCatStoreTests` covers RevenueCat's side.
 @MainActor
 final class StoreKitTests: XCTestCase {
     private var session: SKTestSession!
@@ -60,7 +62,7 @@ final class StoreKitTests: XCTestCase {
     /// "Add Cloud mode" at the first purchase (D-093, D-098): offered before Full Access, priced from the store (33 %
     /// off the two apart), and buying it unlocks both; a fresh start (or Restore) reads both back; a refund takes both away.
     func testBundleUnlocksFullAccessAndCloudMode() async throws {
-        let manager = PurchaseManager(timeStore: MemoryTimeStore())
+        let manager = PurchaseManager(store: StoreKitStore(), timeStore: MemoryTimeStore())
         await manager.refresh()
         await manager.loadProducts()
         let offer = try XCTUnwrap(manager.bundleOffer)
@@ -77,7 +79,7 @@ final class StoreKitTests: XCTestCase {
         XCTAssertNil(manager.bundleOffer, "the bundle is only for a first purchase")
 
         // A new start of the app (what Restore Purchases ends in, too) reads both entitlements from the bundle.
-        let relaunched = PurchaseManager(timeStore: MemoryTimeStore())
+        let relaunched = PurchaseManager(store: StoreKitStore(), timeStore: MemoryTimeStore())
         await relaunched.refresh()
         XCTAssertEqual(relaunched.access, .purchased)
         XCTAssertEqual(relaunched.remoteAccess, .purchased)
@@ -98,7 +100,7 @@ final class StoreKitTests: XCTestCase {
     /// Remote mode is part of the trial; after Full Access it's an add-on, sold only then; a refund takes it away.
     func testRemoteModeThroughTrialFullAccessAndAddOn() async throws {
         var now = Date()
-        let manager = PurchaseManager(timeStore: MemoryTimeStore(), clock: { now })
+        let manager = PurchaseManager(store: StoreKitStore(), timeStore: MemoryTimeStore(), clock: { now })
         await manager.refresh()
         XCTAssertEqual(manager.remoteAccess, .needsFullAccess)
 
@@ -138,7 +140,7 @@ final class StoreKitTests: XCTestCase {
 
     func testTrialThenExpiryThenPurchase() async throws {
         var now = Date()
-        let manager = PurchaseManager(timeStore: MemoryTimeStore(), clock: { now })
+        let manager = PurchaseManager(store: StoreKitStore(), timeStore: MemoryTimeStore(), clock: { now })
         await manager.refresh()
         XCTAssertEqual(manager.access, .notStarted)
 
@@ -165,7 +167,7 @@ final class StoreKitTests: XCTestCase {
     }
 
     func testRefundedPurchaseLocksAgain() async throws {
-        let manager = PurchaseManager(timeStore: MemoryTimeStore())
+        let manager = PurchaseManager(store: StoreKitStore(), timeStore: MemoryTimeStore())
         let bought = await manager.buyFull()
         XCTAssertTrue(bought)
         XCTAssertEqual(manager.access, .purchased)

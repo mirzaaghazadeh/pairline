@@ -136,7 +136,7 @@ Start as one `:app` module with these packages; split into Gradle modules only w
 | `Messages` | Conversation list, thread, composer, new message, OTP detection, local notifications |
 | `Calls` | `CallCenter`: CallKit `CXProvider` / `CXCallController` mapped to `call.*` messages, in-app call screen, dialer, recents, USSD; audio session (M6) |
 | `Contacts`, `Settings`, `Onboarding`, `Pairing` | Screens; QR scanner (VisionKit `DataScannerViewController`, AVFoundation fallback) |
-| `Store` | StoreKit 2 products, trial state machine (D-017, D-025), paywall |
+| `Store` | Purchases through RevenueCat with the device's own StoreKit 2 transactions (`PurchaseStore`, D-111), trial state machine (D-017, D-025), paywall |
 | `Demo` | `DemoBridge`: the same `BridgeLink` interface with localized sample data, in-memory only (D-020) |
 | `PairlineWidget` | WidgetKit extension: bridge battery, signal and link state from the app group |
 | `PairlineShare` (M5) | Share extension "Send to bridge phone": copies what you share into the app group's outbox; the app sends it over the Wi-Fi link |
@@ -160,8 +160,11 @@ Everything above `BridgeLink` is shared by the real link and demo mode. The tran
 - Notifications through `UNUserNotificationCenter`.
 
 **Purchases**
-- StoreKit 2: `Product`, `Transaction.currentEntitlements`, `Transaction.updates`.
-- Verified on the device; no server.
+- RevenueCat (D-111): `Purchases.purchase` and `restorePurchases` (StoreKit 2 underneath), entitlements
+  `full_access` and `cloud_mode` from `customerInfo()`, changes from `customerInfoStream`. Anonymous ID, no device
+  identifier, no ad events or diagnostics.
+- Together with StoreKit 2's own `Transaction.currentEntitlements`, read on the device without finishing anything,
+  so access holds when RevenueCat can't be reached. The trial's week runs on the device (`TrialPolicy`).
 
 **Wi-Fi (M5)**
 - Same Wi-Fi network as the bridge, or the bridge's hotspot, joined with `NEHotspotConfiguration` (Hotspot

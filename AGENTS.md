@@ -26,7 +26,8 @@ one, stop and ask the maintainer instead of working around it.
    call log, call audio, files and one-time codes travel only over the encrypted Pairline link
    between the paired phones. Never send them to any server, and never write them to logs.
 2. **No accounts and no Pairline backend in v1.** The apps make no requests to our servers. The only
-   outside parties are Apple (App Store / StoreKit) on the iPhone and, on Android, GitHub for the daily
+   outside parties are Apple (App Store / StoreKit) and RevenueCat, for purchases only (D-111: an anonymous ID and
+   the purchase record, set up and checked as that entry says), on the iPhone, and, on Android, GitHub for the daily
    update check, which the user can turn off (D-041; it sends nothing about the user). The opt-in
    internet-sharing feature (M8, `netshare`) forwards the iPhone's own traffic. Opt-in Cloud mode adds the user's own
    iCloud (D-092) and, only if the user sets one up, the user's own relay server (D-106, `relay/`), which passes along
@@ -75,8 +76,10 @@ one, stop and ask the maintainer instead of working around it.
 ### Business rules
 
 - The Android app is free: no license checks, paywalls, accounts or purchase code.
-- All payments happen in the iOS app via **StoreKit 2**. Entitlements are verified on the device
-  from Apple-signed transactions; there is no receipt server.
+- All payments happen in the iOS app through **RevenueCat** (StoreKit 2 underneath, D-111). Access is RevenueCat's
+  entitlements (`full_access`, `cloud_mode`) together with the Apple-signed transactions on the device, so it holds
+  when RevenueCat can't be reached. RevenueCat's SDK is the app's only third-party code: pinned, set up to send as
+  little as it can, and checked by `ios-policy-check.sh`.
 - iOS pricing: 7 free days through a free "7-day Trial" item, then a one-time $9.99 purchase (D-017, D-036).
   Cloud mode (remote mode) is included in the trial; at the first purchase it can be added as Full Access + Cloud mode
   for $19.99 (`app.pairline.ios.fullcloud`, about 33% off the two apart, the saving computed from the store's prices),
@@ -92,7 +95,7 @@ one, stop and ask the maintainer instead of working around it.
 | Minimum OS     | Android 9 (API 28; D-038)                           | iOS 16                                         |
 | Target         | latest (API 36)                                     | latest                                         |
 | Build          | Gradle, Kotlin DSL + version catalog, JDK 17        | Xcode + XcodeGen (`ios/project.yml`)           |
-| Key frameworks | Telephony/SmsManager, InCallService (companion), BLE GATT server, Wireless debugging helper (optional; BoringSSL for its pairing) | CallKit, CoreBluetooth, AVAudioSession, CryptoKit, StoreKit 2 |
+| Key frameworks | Telephony/SmsManager, InCallService (companion), BLE GATT server, Wireless debugging helper (optional; BoringSSL for its pairing) | CallKit, CoreBluetooth, AVAudioSession, CryptoKit, StoreKit 2, RevenueCat (purchases only, D-111) |
 
 Every new dependency gets an entry in `docs/DECISIONS.md`: why it's needed, its license, and
 confirmation that it makes no network calls of its own.
@@ -145,7 +148,8 @@ Release APKs are built only by GitHub Actions from an `android-v*` tag: `docs/RE
 - Everything CI runs: the tests, a Release build
   (`xcodebuild -scheme Pairline -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`),
   then `../.github/scripts/ios-policy-check.sh <path>/Release-iphonesimulator/Pairline.app`
-  (fails on third-party SDKs or debug-only code in the Release binary). CI builds the tests ad-hoc signed
+  (fails on any third-party SDK but the pinned RevenueCat, on RevenueCat set up to send more than D-111 allows, or on
+  debug-only code in the Release binary). CI builds the tests ad-hoc signed
   (`CODE_SIGN_IDENTITY=-`) because the Keychain needs an entitlement. CI skips `StoreKitTests`: GitHub's runners (and a
   freshly created simulator) serve the StoreKit test products but never finish a purchase, so the tests hang. **Run
   them locally before every release**, on a simulator that has run the app before. GitHub's runners stop at Xcode

@@ -38,6 +38,14 @@ settings:
     Release:
       SWIFT_COMPILATION_MODE: wholemodule
 
+# The app's only third-party dependency (D-111): RevenueCat's purchases SDK, MIT license, from RevenueCat's Swift
+# Package Manager mirror of purchases-ios. Pinned to one exact version so every build uses the same audited code;
+# .github/scripts/ios-policy-check.sh allows this package and no other.
+packages:
+  RevenueCat:
+    url: https://github.com/RevenueCat/purchases-ios-spm
+    exactVersion: 5.108.0
+
 targets:
   Pairline:
     type: application
@@ -74,6 +82,10 @@ targets:
         weak: true
       - sdk: CallKit.framework
       - sdk: CoreBluetooth.framework
+      # Purchases go through RevenueCat (D-111); StoreKit itself still reads Apple-signed transactions on the device
+      # when RevenueCat can't be reached.
+      - package: RevenueCat
+        product: RevenueCat
       - sdk: StoreKit.framework
       - sdk: VisionKit.framework
       - sdk: libsqlite3.tbd

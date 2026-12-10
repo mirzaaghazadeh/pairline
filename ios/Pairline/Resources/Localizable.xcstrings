@@ -1247,24 +1247,24 @@
         }
       }
     },
-    "Apple handles purchases" : {
+    "Apple and RevenueCat handle purchases" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تتولى Apple عمليات الشراء"
+            "value" : "تتولى Apple وRevenueCat عمليات الشراء"
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "خرید از طریق اپل انجام می‌شود"
+            "value" : "خرید از طریق اپل و RevenueCat انجام می‌شود"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Satın alma işlemlerini Apple yönetir"
+            "value" : "Satın alma işlemlerini Apple ve RevenueCat yönetir"
           }
         }
       }
@@ -1930,24 +1930,24 @@
         }
       }
     },
-    "Buying Pairline goes through the App Store. The app checks Apple-signed transactions on the device." : {
+    "You pay through the App Store. RevenueCat keeps a record of what you bought under a random ID, with no name or email, so the app can unlock and restore it. The app also checks Apple-signed transactions on the device." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يتم شراء Pairline عبر App Store. ويتحقق التطبيق من المعاملات الموقّعة من Apple على الجهاز نفسه."
+            "value" : "تدفع عبر App Store. وتحتفظ RevenueCat بسجل لما اشتريته تحت معرّف عشوائي، من دون اسم أو بريد إلكتروني، ليتمكن التطبيق من فتحه واستعادته. ويتحقق التطبيق أيضًا من المعاملات الموقّعة من Apple على الجهاز نفسه."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "خرید Pairline از طریق App Store انجام می‌شود. برنامه تراکنش‌های امضاشده توسط اپل را روی خود دستگاه بررسی می‌کند."
+            "value" : "پرداخت از طریق App Store انجام می‌شود. RevenueCat سابقهٔ خرید شما را با یک شناسهٔ تصادفی و بدون نام یا ایمیل نگه می‌دارد تا برنامه بتواند آن را فعال و بازیابی کند. برنامه تراکنش‌های امضاشده توسط اپل را هم روی خود دستگاه بررسی می‌کند."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pairline satın alma işlemi App Store üzerinden yapılır. Uygulama, Apple tarafından imzalanmış işlemleri cihazda doğrular."
+            "value" : "Ödemeyi App Store üzerinden yaparsınız. RevenueCat, uygulamanın satın aldıklarınızı açabilmesi ve geri yükleyebilmesi için kaydını ad veya e-posta olmadan rastgele bir kimlikle tutar. Uygulama ayrıca Apple tarafından imzalanmış işlemleri cihazda doğrular."
           }
         }
       }
@@ -6266,24 +6266,24 @@
         }
       }
     },
-    "No tracking, crash-reporting or advertising code is in the app." : {
+    "The app has no tracking, crash-reporting or advertising." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لا يحتوي التطبيق على أي شيفرة للتتبّع أو للإبلاغ عن الأعطال أو للإعلانات."
+            "value" : "لا يتضمن التطبيق أي تتبّع أو إبلاغ عن الأعطال أو إعلانات."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "هیچ کدی برای ردیابی، گزارش خطا یا تبلیغات در برنامه وجود ندارد."
+            "value" : "برنامه هیچ ردیابی، گزارش خطا یا تبلیغاتی ندارد."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uygulamada izleme, çökme raporlama veya reklam kodu yoktur."
+            "value" : "Uygulamada izleme, çökme raporlama veya reklam yoktur."
           }
         }
       }
@@ -7351,24 +7351,24 @@
         }
       }
     },
-    "Pairline uses only Apple's frameworks: no third-party code." : {
+    "Purchases go through RevenueCat's open-source SDK (MIT License). Everything else uses only Apple's frameworks." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يستخدم Pairline أُطر عمل Apple فقط، دون أي شيفرة من جهات خارجية."
+            "value" : "تمر عمليات الشراء عبر حزمة RevenueCat مفتوحة المصدر (رخصة MIT). أما كل ما عداها فيستخدم أُطر عمل Apple فقط."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pairline فقط از فریم‌ورک‌های اپل استفاده می‌کند و هیچ کد شخص ثالثی در آن نیست."
+            "value" : "خریدها از طریق SDK متن‌باز RevenueCat (مجوز MIT) انجام می‌شود. بقیهٔ برنامه فقط از فریم‌ورک‌های اپل استفاده می‌کند."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pairline yalnızca Apple'ın çerçevelerini kullanır: üçüncü taraf kodu yoktur."
+            "value" : "Satın almalar RevenueCat'in açık kaynaklı SDK'sı (MIT Lisansı) üzerinden yapılır. Geri kalan her şey yalnızca Apple'ın çerçevelerini kullanır."
           }
         }
       }

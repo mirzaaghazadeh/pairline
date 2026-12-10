@@ -2134,3 +2134,53 @@ TestFlight-only switch.
   to end and deleted within seconds to a day. docs/app-store/README.md keeps D-108's question about the per-container
   account id open.
 - PRIVACY.md and RELEASING.md say Cloud mode is in every build; the review notes explain it.
+
+### D-111 — The iPhone app buys through RevenueCat (2026-12-10)
+
+The maintainer set up a RevenueCat project for the iPhone app (project "Pairline", app `app.pairline.ios`, the four
+existing products, entitlements `full_access` and `cloud_mode`, purchases also tracked from Apple's server
+notifications), then asked to "fully implement RevenueCat" in the app, on its own branch. It goes out as its own
+release once version 1.0.1's review has ended, not before. **Supersedes** D-024's "no third-party dependencies" for
+this one package; AGENTS.md's business rule "entitlements are verified on the device from Apple-signed transactions;
+there is no receipt server" (D-017, D-093); rule 2's "the only outside parties are Apple … on the iPhone"; and the
+App Privacy answer "Data Not Collected" (D-097, D-110), from the release that ships this.
+
+- **The dependency:** RevenueCat's `purchases-ios-spm` (the Swift Package Manager copy of `purchases-ios`), MIT
+  License, pinned to 5.108.0 with `exactVersion`, product `RevenueCat` only (no `RevenueCatUI`). Why: the
+  maintainer's other apps already sell through RevenueCat, so Pairline's sales, refunds and customers appear in the same
+  place, checked with Apple by RevenueCat's server. **It makes network calls of its own**, to `api.revenuecat.com` (backup
+  address `api-production.8-lives-cat.io`): what it sends was read from that version's source and is listed in
+  PRIVACY.md's "RevenueCat" section. An upgrade is a new entry here and a fresh read of what it sends.
+- **Set up to send as little as it can** (`RevenueCatStore`): StoreKit 2, an anonymous RevenueCat ID made on the
+  iPhone, `deviceIdentifierCollectionMode: .manualOnly` (no device-identifier header, no identifier collection),
+  `adTrackingEnabled: false`, `diagnosticsEnabled: false`, log level warn. No log-in, no customer attributes, no
+  attribution, no paywall screens. `ios-policy-check.sh` now allows this one package at the pinned version and fails
+  on any other package, on a change to those settings, on a second `Purchases.configure`, on the SDK's identity,
+  attribute and attribution calls, on `RevenueCatUI`, and on any change to RevenueCat's privacy manifest. The debug
+  marker `127.0.0.1` is allowed once per architecture: RevenueCat's DNS check holds it (it spots an ad blocker that
+  points its API at the device).
+- **Access:** `full_access` (Full Access, or Full Access + Cloud mode) and `cloud_mode` (the add-on, or the bundle)
+  from RevenueCat, **together with this iPhone's own Apple-signed transactions** (`StoreKitStore`, which reads them
+  without finishing any). So nothing locks when RevenueCat is down, offline, or hasn't yet seen a purchase made with an
+  earlier build, and neither source grants what wasn't bought (a refund drops out of both). The "7-day Trial" item
+  isn't an entitlement: its purchase date still starts the week and `TrialPolicy` is unchanged; RevenueCat's server time
+  joins the Apple-signed dates the trial clock can't fall behind.
+- **Buying:** through RevenueCat with the scene on screen (D-079 kept on iOS 17+); RevenueCat finishes the
+  transactions. Its errors map to the messages the app already had: cancelling says nothing, waiting for approval and
+  no connection read as before. Restore Purchases is RevenueCat's restore.
+- **Code:** `PurchaseManager` keeps its interface, so no purchase screen changed. Behind it, `PurchaseStore` with
+  `RevenueCatStore` (the app) and `StoreKitStore` (StoreKit 2 alone: the unit tests, where RevenueCat's servers can't
+  run, and the on-device half of the app's answer). `StoreKitTests` run on `StoreKitStore`; `RevenueCatStoreTests`
+  check the entitlement mapping on `CustomerInfo` decoded from RevenueCat's own JSON, the merge, the error mapping, and
+  `PurchaseManager` on a fake store.
+- **In the app:** Settings › About › Privacy names RevenueCat ("Apple and RevenueCat handle purchases", and what it
+  keeps), the analytics row says the app has no tracking, crash-reporting or advertising (the SDK carries ad-revenue
+  code, off and never called, so "no such code in the app" was no longer exact), and Acknowledgements names the SDK and
+  its license. All four languages.
+- **App Privacy, from the release that ships this:** Purchases › Purchase History, not linked to the user, not used
+  for tracking, App Functionality, matching the SDK's own privacy manifest. The app's own manifests still declare
+  nothing. Not changed in App Store Connect before that release.
+- **Before that release:** point App Store Server Notifications (Production and Sandbox, version 2) at the URL in
+  RevenueCat's app settings; update the website's privacy policy (`pairline-web`) from PRIVACY.md; review notes and
+  `docs/app-store/privacy.json` with the new App Privacy answer; run `StoreKitTests` locally and buy once in the sandbox
+  to see the purchase arrive in RevenueCat.

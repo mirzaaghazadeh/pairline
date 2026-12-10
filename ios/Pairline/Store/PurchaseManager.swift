@@ -2,9 +2,10 @@ import Foundation
 import StoreKit
 import UIKit
 
-/// StoreKit 2 purchases (D-017, D-036, D-093). Four non-consumables: a free "7-day Trial", "Pairline Full Access",
-/// the Cloud mode add-on, and Full Access + Cloud mode together. Entitlements are verified on the device from
-/// Apple-signed transactions; there's no receipt server.
+/// The app's purchases (D-017, D-036, D-093, D-111). Four non-consumables: a free "7-day Trial", "Pairline Full
+/// Access", the Cloud mode add-on, and Full Access + Cloud mode together. They're bought through RevenueCat
+/// (`RevenueCatStore`); access also counts this iPhone's Apple-signed transactions, so it holds without RevenueCat.
+/// The unit tests use StoreKit alone (`StoreKitStore`).
 @MainActor
 final class PurchaseManager: ObservableObject {
     static let trialID = "app.pairline.ios.trial7day"
@@ -13,36 +14,41 @@ final class PurchaseManager: ObservableObject {
     static let remoteID = "app.pairline.ios.remote"
     /// Full Access and Cloud mode together, offered at the first purchase (D-093): unlocks both.
     static let bundleID = "app.pairline.ios.fullcloud"
+    static let allIDs = [trialID, fullID, remoteID, bundleID]
     static let fallbackPrice = "$9.99"
     static let remoteFallbackPrice = "$19.99"
 
     @Published private(set) var access: AccessState = .loading
     /// Whether remote mode may run (D-093): during the trial, or with Full Access and the add-on (or the bundle).
     @Published private(set) var remoteAccess: RemoteAccess = .loading
-    @Published private(set) var fullProduct: Product?
-    @Published private(set) var trialProduct: Product?
-    @Published private(set) var remoteProduct: Product?
-    @Published private(set) var bundleProduct: Product?
+    /// The products' prices in the user's storefront, once loaded.
+    @Published private(set) var prices: [String: StorePrice] = [:]
     @Published private(set) var busy = false
     @Published var message: String?
     @Published private(set) var trustedNow = Date()
 
+    private let store: PurchaseStore
     private let timeStore: TrustedTimeStore
     private let clock: () -> Date
-    private var updatesTask: Task<Void, Never>?
+    private var started = false
     private var tick: Timer?
     private var trialStart: Date?
     private var purchased = false
     private var remotePurchased = false
     private var signedDates: [Date] = []
 
-    init(timeStore: TrustedTimeStore = KeychainTimeStore(), clock: @escaping () -> Date = Date.init) {
+    /// [store] defaults to RevenueCat in the app, and to StoreKit alone when the app hosts the unit tests (they never
+    /// reach RevenueCat's servers).
+    init(store: PurchaseStore? = nil, timeStore: TrustedTimeStore = KeychainTimeStore(),
+         clock: @escaping () -> Date = Date.init) {
+        self.store = store ?? (AppModel.isTestHost ? StoreKitStore() : RevenueCatStore())
         self.timeStore = timeStore
         self.clock = clock
     }
 
     func start() {
-        guard updatesTask == nil else { return }
+        guard !started else { return }
+        started = true
         #if DEBUG
         // Store screenshots make no StoreKit calls, so the Simulator's "Sign in to Apple Account" prompt can't cover
         // the screen; the price shown is the list price and access comes from `-PairlineAccess`.
@@ -51,15 +57,10 @@ final class PurchaseManager: ObservableObject {
             return
         }
         #endif
-        updatesTask = Task { [weak self] in
-            for await result in Transaction.updates {
-                guard let self else { return }
-                if case .verified(let transaction) = result {
-                    await transaction.finish()
-                }
-                await self.refresh()
-            }
+        store.onChange = { [weak self] in
+            Task { await self?.refresh() }
         }
+        store.start()
         tick = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.evaluate() }
         }
@@ -74,70 +75,44 @@ final class PurchaseManager: ObservableObject {
         // Store screenshots show the list price, not whatever the App Store sandbox still has cached.
         if DebugSettings.marketingScreenshots { return Self.fallbackPrice }
         #endif
-        return fullProduct?.displayPrice ?? Self.fallbackPrice
+        return prices[Self.fullID]?.displayPrice ?? Self.fallbackPrice
     }
 
     /// The Cloud mode add-on's price in the user's storefront (D-093).
     var remotePriceText: String {
-        remoteProduct?.displayPrice ?? Self.remoteFallbackPrice
+        prices[Self.remoteID]?.displayPrice ?? Self.remoteFallbackPrice
     }
 
     /// The "Add Cloud mode" choice at the first purchase (D-093): only before Full Access is owned, and only once all
     /// three products loaded, so every price on it comes from the user's own storefront. Where it's shown also depends
     /// on `RemoteFeature` (the paywall checks that).
     var bundleOffer: BundleOffer? {
-        guard !access.isPurchased, let full = fullProduct, let remote = remoteProduct, let bundle = bundleProduct else {
+        guard !access.isPurchased, let full = prices[Self.fullID], let remote = prices[Self.remoteID],
+              let bundle = prices[Self.bundleID] else {
             return nil
         }
         return BundleOffer(bundlePrice: bundle.displayPrice,
-                           separatePrice: (full.price + remote.price).formatted(full.priceFormatStyle),
+                           separatePrice: (full.price + remote.price).formatted(full.format),
                            remotePrice: remote.displayPrice,
                            savingPercent: BundleOffer.savingPercent(full: full.price, remote: remote.price,
                                                                     bundle: bundle.price))
     }
 
     func loadProducts() async {
-        do {
-            let products = try await Product.products(for: [Self.trialID, Self.fullID, Self.remoteID, Self.bundleID])
-            for product in products {
-                if product.id == Self.fullID { fullProduct = product }
-                if product.id == Self.trialID { trialProduct = product }
-                if product.id == Self.remoteID { remoteProduct = product }
-                if product.id == Self.bundleID { bundleProduct = product }
-            }
-        } catch {
-            log.warning("store", "Couldn't load products: \(error.localizedDescription)")
-        }
+        let loaded = await store.prices(for: Self.allIDs)
+        prices.merge(loaded) { _, new in new }
     }
 
-    /// Reads the current entitlements (local, Apple-signed) and recomputes access.
+    /// Reads the current purchases and recomputes access.
     func refresh() async {
-        var start: Date?
-        var bought = false
-        var boughtRemote = false
-        var signed: [Date] = []
-        for await result in Transaction.currentEntitlements {
-            guard case .verified(let transaction) = result, transaction.revocationDate == nil else { continue }
-            signed.append(transaction.signedDate)
-            switch transaction.productID {
-            case Self.fullID:
-                bought = true
-            case Self.trialID:
-                start = min(start ?? transaction.originalPurchaseDate, transaction.originalPurchaseDate)
-            case Self.remoteID:
-                boughtRemote = true
-            case Self.bundleID:
-                // Full Access and Cloud mode in one purchase (D-093).
-                bought = true
-                boughtRemote = true
-            default:
-                break
-            }
-        }
-        trialStart = start
-        purchased = bought
-        remotePurchased = boughtRemote
-        signedDates = signed
+        apply(await store.snapshot())
+    }
+
+    private func apply(_ snapshot: PurchaseSnapshot) {
+        trialStart = snapshot.trialStart
+        purchased = snapshot.fullAccess
+        remotePurchased = snapshot.cloudMode
+        signedDates = snapshot.trustedDates
         evaluate()
     }
 
@@ -228,44 +203,24 @@ final class PurchaseManager: ObservableObject {
 
     @discardableResult
     func startTrial() async -> Bool {
-        if trialProduct == nil { await loadProducts() }
-        guard let product = trialProduct else {
-            message = String(localized: "The App Store isn't available right now. Check your connection and try again.")
-            return false
-        }
-        return await purchase(product)
+        await buy(Self.trialID)
     }
 
     @discardableResult
     func buyFull() async -> Bool {
-        if fullProduct == nil { await loadProducts() }
-        guard let product = fullProduct else {
-            message = String(localized: "The App Store isn't available right now. Check your connection and try again.")
-            return false
-        }
-        return await purchase(product)
+        await buy(Self.fullID)
     }
 
     /// Buys the Cloud mode add-on (D-093). Offered only once Full Access is bought (`RemoteAccess.offersPurchase`).
     @discardableResult
     func buyRemote() async -> Bool {
-        if remoteProduct == nil { await loadProducts() }
-        guard let product = remoteProduct else {
-            message = String(localized: "The App Store isn't available right now. Check your connection and try again.")
-            return false
-        }
-        return await purchase(product)
+        await buy(Self.remoteID)
     }
 
     /// Buys Full Access and Cloud mode together (D-093), the paywall's "Add Cloud mode" choice at the first purchase.
     @discardableResult
     func buyBundle() async -> Bool {
-        if bundleProduct == nil { await loadProducts() }
-        guard let product = bundleProduct else {
-            message = String(localized: "The App Store isn't available right now. Check your connection and try again.")
-            return false
-        }
-        return await purchase(product)
+        await buy(Self.bundleID)
     }
 
     /// The scene on screen, so Apple's purchase sheet attaches to it (iOS 17+). Without one, StoreKit picks a scene
@@ -275,45 +230,38 @@ final class PurchaseManager: ObservableObject {
             ?? UIApplication.shared.connectedScenes.first
     }
 
-    private func purchase(_ product: Product) async -> Bool {
+    private func buy(_ id: String) async -> Bool {
         busy = true
         defer { busy = false }
         do {
-            let result: Product.PurchaseResult
-            if #available(iOS 17.0, *), let scene = activeScene {
-                result = try await product.purchase(confirmIn: scene)
-            } else {
-                result = try await product.purchase()
-            }
-            switch result {
-            case .success(let verification):
-                guard case .verified(let transaction) = verification else {
-                    message = String(localized: "The purchase couldn't be verified.")
-                    return false
-                }
-                await transaction.finish()
-                await refresh()
+            switch try await store.purchase(id, in: activeScene) {
+            case .purchased(let snapshot):
+                apply(snapshot)
                 return true
             case .pending:
                 message = String(localized: "Your purchase is waiting for approval.")
                 return false
-            case .userCancelled:
-                return false
-            @unknown default:
+            case .cancelled:
                 return false
             }
+        } catch PurchaseStoreError.unverified {
+            message = String(localized: "The purchase couldn't be verified.")
+            return false
         } catch {
             message = Self.describe(error)
             return false
         }
     }
 
-    /// StoreKit's own errors in words a user can act on; the details go to the diagnostics log (D-079). A tester saw
+    /// The store's errors in words a user can act on; the details go to the diagnostics log (D-079). A tester saw
     /// "SKInternalErrorDomain error 14", which StoreKit gives when the App Store account can't complete it.
     static func describe(_ error: Error) -> String {
         let ns = error as NSError
         let underlying = (ns.userInfo[NSUnderlyingErrorKey] as? NSError).map { " ← \($0.domain) \($0.code)" } ?? ""
         log.warning("store", "Purchase failed: \(ns.domain) \(ns.code)\(underlying)")
+        if error as? PurchaseStoreError == .unavailable {
+            return String(localized: "The App Store isn't available right now. Check your connection and try again.")
+        }
         if let storeKit = error as? StoreKitError, case .networkError = storeKit {
             return String(localized: "The App Store isn't available right now. Check your connection and try again.")
         }
@@ -326,8 +274,7 @@ final class PurchaseManager: ObservableObject {
         busy = true
         defer { busy = false }
         do {
-            try await AppStore.sync()
-            await refresh()
+            apply(try await store.restore())
             message = access.isPurchased
                 ? String(localized: "Your purchase was restored.")
                 : String(localized: "No purchase was found for this Apple Account.")

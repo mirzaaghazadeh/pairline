@@ -20,13 +20,14 @@ struct PrivacySummaryView: View {
                 PrivacyRow(symbol: "server.rack", title: Text("No servers, no accounts"),
                            text: Text("Pairline has no backend. You never sign up."))
                 PrivacyRow(symbol: "chart.bar.xaxis", title: Text("No analytics or ads"),
-                           text: Text("No tracking, crash-reporting or advertising code is in the app."))
+                           text: Text("The app has no tracking, crash-reporting or advertising."))
                 PrivacyRow(symbol: "iphone", title: Text("Stored on this iPhone only"),
                            text: Text("Synced messages, contacts and call history are kept in a protected database that's excluded from backups. Unpairing deletes them."))
                 PrivacyRow(symbol: "key.fill", title: Text("Keys stay in secure hardware"),
                            text: Text("This iPhone's pairing key lives in the Secure Enclave when available, otherwise in the Keychain, and never leaves the device."))
-                PrivacyRow(symbol: "bag", title: Text("Apple handles purchases"),
-                           text: Text("Buying Pairline goes through the App Store. The app checks Apple-signed transactions on the device."))
+                // D-111: RevenueCat keeps the purchase record; docs/PRIVACY.md lists exactly what it receives.
+                PrivacyRow(symbol: "bag", title: Text("Apple and RevenueCat handle purchases"),
+                           text: Text("You pay through the App Store. RevenueCat keeps a record of what you bought under a random ID, with no name or email, so the app can unlock and restore it. The app also checks Apple-signed transactions on the device."))
                 PrivacyRow(symbol: "doc.text.magnifyingglass", title: Text("Readable logs"),
                            text: Text("The diagnostic log is stored here, has personal details removed, and is shared only if you choose to, after you've seen it."))
             } header: {
@@ -121,7 +122,7 @@ struct AboutView: View {
                 }
             }
             Section {
-                Text("Pairline uses only Apple's frameworks: no third-party code.")
+                Text("Purchases go through RevenueCat's open-source SDK (MIT License). Everything else uses only Apple's frameworks.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 // Shown only where the typeface is used, so the screen doesn't name languages for everyone else.
