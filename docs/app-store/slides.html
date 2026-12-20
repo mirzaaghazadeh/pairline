@@ -138,38 +138,33 @@
 <script>
 // One entry per slide: the screen to show and its copy in each App Store language (English, Arabic, Turkish).
 const SLIDES = [
+  // No slide may show or say "Android" (or another platform's or phone maker's name): App Review rejected 1.0.1
+  // under 2.3.10 for it, and under 5.2.5 for "iPhone" in the subtitle (2026-12-20). The Bridge screen (it labels
+  // the phone "Android" and names a Pixel) and the paywall (its subtitle says "Android SIM") are left out.
   { shot: "04-messages",
-    en: ["Messages", "Your Android SIM,\non your iPhone", "Texts, calls and codes from the phone that holds your SIM."],
-    ar: ["الرسائل", "شريحة أندرويد\nعلى آيفونك", "الرسائل والمكالمات والرموز من الهاتف الذي يحمل شريحتك."],
-    tr: ["Mesajlar", "Android SIM'iniz\niPhone'unuzda", "Mesajlar, aramalar ve kodlar, SIM kartınızın takılı olduğu telefondan."] },
+    en: ["Messages", "Your other SIM,\non your iPhone", "Texts, calls and codes from the phone that holds your SIM."],
+    ar: ["الرسائل", "شريحتك الأخرى\nعلى آيفونك", "الرسائل والمكالمات والرموز من الهاتف الذي يحمل شريحتك."],
+    tr: ["Mesajlar", "Diğer SIM'iniz\niPhone'unuzda", "Mesajlar, aramalar ve kodlar, SIM kartınızın takılı olduğu telefondan."] },
   { shot: "06-incoming-call",
-    en: ["Calls", "Answer calls\non your iPhone", "Calls to your Android number ring right on your iPhone."],
-    ar: ["المكالمات", "أجب على المكالمات\nمن آيفونك", "مكالمات رقمك على أندرويد ترنّ على آيفونك مباشرةً."],
-    tr: ["Aramalar", "Aramalar artık\niPhone'unuzda", "Android numaranıza gelen aramalar doğrudan iPhone'unuzda çalar."] },
+    en: ["Calls", "Answer calls\non your iPhone", "Calls to your other number ring right on your iPhone."],
+    ar: ["المكالمات", "أجب على المكالمات\nمن آيفونك", "مكالمات رقمك الآخر ترنّ على آيفونك مباشرةً."],
+    tr: ["Aramalar", "Aramalar artık\niPhone'unuzda", "Diğer numaranıza gelen aramalar doğrudan iPhone'unuzda çalar."] },
   { shot: "05-one-time-code",
     en: ["One-time codes", "Codes in\none tap", "Verification codes are spotted and ready to copy."],
     ar: ["رموز التحقق", "الرموز\nبلمسة واحدة", "تُكتشف رموز التحقق وتصبح جاهزة للنسخ."],
     tr: ["Tek kullanımlık kodlar", "Kodlar\ntek dokunuşta", "Doğrulama kodları bulunur ve kopyalanmaya hazır olur."] },
   { shot: "10-cloud-mode",
-    en: ["Cloud mode", "Away from home?\nStill connected", "Leave the Android phone at home. Texts, codes and calls reach you over the internet."],
-    ar: ["الوضع السحابي", "بعيد عن المنزل؟\nما زلت متصلًا", "اترك هاتف أندرويد في المنزل، وتصلك الرسائل والرموز والمكالمات عبر الإنترنت."],
-    tr: ["Bulut modu", "Evden uzakta mısınız?\nYine bağlısınız", "Android telefonu evde bırakın; mesajlar, kodlar ve aramalar internet üzerinden size ulaşır."] },
+    en: ["Cloud mode", "Away from home?\nStill connected", "Leave the other phone at home. Texts, codes and calls reach you over the internet."],
+    ar: ["الوضع السحابي", "بعيد عن المنزل؟\nما زلت متصلًا", "اترك هاتفك الآخر في المنزل، وتصلك الرسائل والرموز والمكالمات عبر الإنترنت."],
+    tr: ["Bulut modu", "Evden uzakta mısınız?\nYine bağlısınız", "Diğer telefonu evde bırakın; mesajlar, kodlar ve aramalar internet üzerinden size ulaşır."] },
   { shot: "07-contacts",
-    en: ["Contacts", "Your contacts\ncome along", "Contacts and call history, synced from your Android phone."],
-    ar: ["جهات الاتصال", "جهات اتصالك\nمعك دائمًا", "جهات الاتصال وسجل المكالمات متزامنة من هاتف أندرويد."],
-    tr: ["Kişiler", "Kişileriniz\nyanınızda", "Kişiler ve arama geçmişi, Android telefonunuzdan eşitlenir."] },
-  { shot: "08-bridge-status",
-    en: ["Bridge", "Your bridge\nat a glance", "Battery, signal and both SIM cards, live."],
-    ar: ["الهاتف الوسيط", "الهاتف الوسيط\nفي لمحة", "البطارية والإشارة وكلتا الشريحتين، مباشرةً."],
-    tr: ["Köprü", "Köprü telefon\nbir bakışta", "Pil, sinyal ve iki SIM kart, anlık olarak."] },
+    en: ["Contacts", "Your contacts\ncome along", "Contacts and call history, synced from your other phone."],
+    ar: ["جهات الاتصال", "جهات اتصالك\nمعك دائمًا", "جهات الاتصال وسجل المكالمات متزامنة من هاتفك الآخر."],
+    tr: ["Kişiler", "Kişileriniz\nyanınızda", "Kişiler ve arama geçmişi, diğer telefonunuzdan eşitlenir."] },
   { shot: "09-privacy",
     en: ["Privacy", "Private\nby design", "End-to-end encrypted. No Pairline servers, no accounts, no tracking."],
     ar: ["الخصوصية", "الخصوصية\nفي الأساس", "تشفير تام بين هاتفيك. بلا خوادم Pairline ولا حسابات ولا تتبّع."],
     tr: ["Gizlilik", "Gizlilik\nen baştan", "Uçtan uca şifreli. Pairline sunucusu yok, hesap yok, izleme yok."] },
-  { shot: "03-paywall",
-    en: ["One-time purchase", "Pay once.\nKeep it.", "Try it free for a week. No subscription, ever."],
-    ar: ["شراء لمرة واحدة", "ادفع مرة واحدة\nواحتفظ به", "جرّبه مجانًا لمدة أسبوع. بلا اشتراك أبدًا."],
-    tr: ["Tek seferlik satın alma", "Bir kez ödeyin,\nsizin olsun", "Bir hafta ücretsiz deneyin. Abonelik yok."] },
 ];
 
 const params = new URLSearchParams(location.hash.slice(1));

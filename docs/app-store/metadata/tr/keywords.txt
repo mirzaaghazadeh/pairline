@@ -1,1 +1,1 @@
-çift,ikinci telefon,otp,doğrulama kodu,iki telefon,kart,ussd,mesaj,hat,numara,yönlendirme
+çift,ikinci telefon,otp,doğrulama kodu,iki telefon,kart,ussd,mesaj,hat,sim,yönlendirme

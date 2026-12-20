@@ -1,28 +1,28 @@
-Pairline, Android telefonunuzdaki SIM kartı iPhone'unuza taşır. Android telefonu çantanızda, masanızda ya da evde bırakın, numarasını yanınızdaki iPhone'dan kullanın.
+Pairline, diğer telefonunuzdaki SIM kartı iPhone'unuza taşır. O telefonu çantanızda, masanızda ya da evde bırakın, numarasını yanınızdaki iPhone'dan kullanın.
 
 MESAJLAR VE KODLAR
-• Android telefonun numarasıyla SMS, resimli ve grup mesajları okuyun ve gönderin
+• Diğer telefonun numarasıyla SMS, resimli ve grup mesajları okuyun ve gönderin
 • Doğrulama kodları otomatik olarak bulunur ve kopyalanmaya hazır olur, Dynamic Island'da bile
 • Hızlı yanıtlar, zamanlanmış mesajlar ve mesajları dışa aktarma
-• Seçtiğiniz Android uygulamalarının bildirimleri ve iPhone'dan bunlara yanıt
+• Diğer telefonda seçtiğiniz uygulamaların bildirimleri ve iPhone'dan bunlara yanıt
 
 ARAMALAR
-• Android numarasına gelen aramalar, alışık olduğunuz iPhone arama ekranıyla iPhone'unuzda çalar
+• Diğer telefonun numarasına gelen aramalar, alışık olduğunuz iPhone arama ekranıyla iPhone'unuzda çalar
 • Aramaları iPhone'dan yanıtlayın, beklemeye alın, sessize alın ya da sonlandırın; Son Aramalar'dan, Siri'den ya da tuş takımından arayın
-• iPhone'dan konuşma (Android 11 veya üstü, tek seferlik kurulum): arayanı iPhone'da duyar ve iPhone'dan konuşursunuz, isterseniz cihaz üzerinde oluşturulan canlı altyazılarla. Henüz her Android telefonda çalışmaz; o olmadan arama sesi Android telefondan gelir
+• iPhone'dan konuşma (diğer telefonda tek seferlik kurulum): arayanı iPhone'da duyar ve iPhone'dan konuşursunuz, isterseniz cihaz üzerinde oluşturulan canlı altyazılarla. Henüz her telefonda çalışmaz; o olmadan arama sesi diğer telefondan gelir
 • Arama filtreleme: engellenen numaralar asla çalmaz, bilinmeyen arayanlar sessize alınabilir
 
 BULUT MODU
-• Android telefonu evde, şarjda ve Wi-Fi'da bırakın; mesajlar, kodlar ve aramalar internet üzerinden her yerde size ulaşsın
+• Diğer telefonu evde, şarjda ve Wi-Fi'da bırakın; mesajlar, kodlar ve aramalar internet üzerinden her yerde size ulaşsın
 • Mesajlar kendi iCloud'unuz üzerinden, yalnızca iki telefonunuzun açabileceği şekilde kilitli gider; aramalar ev modeminiz üzerinden ya da kendi çalıştırdığınız bir sunucu üzerinden doğrudan iki telefon arasında gider
 • Telefonlar zaten birbirinden uzaktayken internet üzerinden eşleştirin
 
 KİŞİLER, ARAMA GEÇMİŞİ VE DAHASI
-• Kişiler ve arama geçmişi Android telefondan eşitlenir ve yalnızca bu iPhone'da saklanır
+• Kişiler ve arama geçmişi diğer telefondan eşitlenir ve yalnızca bu iPhone'da saklanır
 • Çift SIM: mesajı gönderecek ya da aramayı yapacak SIM'i seçin
 • Operatör araçları: USSD kodları, bakiye, arama ayarları ve sesli mesaj
-• Android telefonun pil ve sinyal durumu bir bakışta, ana ekran araç takımında ve Kilitli Ekran'da
-• Android telefonun kişisel erişim noktasını ya da mobil verisini açın, fotoğraflarına göz atın, dosyalarını alın ve kaybolduğunda çaldırın
+• Diğer telefonun pil ve sinyal durumu bir bakışta, ana ekran araç takımında ve Kilitli Ekran'da
+• Diğer telefonun kişisel erişim noktasını ya da mobil verisini açın, fotoğraflarına göz atın, dosyalarını alın ve kaybolduğunda çaldırın
 • iPhone, iPad ve Apple çipli Mac'lerde
 
 GİZLİLİK EN BAŞTAN
@@ -31,11 +31,11 @@ GİZLİLİK EN BAŞTAN
 • Kaynak kodu herkese açık; bu sözleri herkes kontrol edebilir
 
 NASIL ÇALIŞIR
-1. Ücretsiz Pairline Bridge uygulamasını Android telefona (Android 9 veya üstü) getpairline.com adresinden yükleyin
-2. iPhone'unuzda Pairline'ı açın ve Android telefonun gösterdiği eşleştirme kodunu tarayın
+1. Ücretsiz Pairline Bridge uygulamasını SIM kartınızın takılı olduğu telefona getpairline.com adresinden yükleyin; hangi telefonlarda çalıştığı da orada yazar
+2. iPhone'unuzda Pairline'ı açın ve diğer telefonun gösterdiği eşleştirme kodunu tarayın
 3. İki telefonu birbirine yakın tutun ya da Bulut modunu açın
 
 FİYAT
 Bulut modu dahil tüm özellikleri bir hafta ücretsiz deneyin. Sonra kullanmaya devam etmek için Pairline'ı bir kez satın alın; Bulut modunu birlikte ya da daha sonra ekleyin. Abonelik yoktur ve otomatik olarak hiçbir ücret alınmaz. Eşitlenmiş mesajlarınız her durumda okunabilir kalır.
 
-Demo modu her zaman ücretsizdir: Android telefona gerek kalmadan, örnek verilerle uygulamanın tamamını gösterir.
+Demo modu her zaman ücretsizdir: ikinci bir telefona gerek kalmadan, örnek verilerle uygulamanın tamamını gösterir.

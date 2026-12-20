@@ -4,7 +4,7 @@ Everything the App Store product page needs, kept as source so it can be regener
 
 | Path | What |
 |------|------|
-| `slides.html` | The 8 screenshot slides (headline, subtitle, the real app screen in a device frame), copy in EN/AR/TR; `#device=ipad` and `#device=duo` lay the same slides out for iPad 13-inch and iPhone Duo |
+| `slides.html` | The 6 screenshot slides (headline, subtitle, the real app screen in a device frame), copy in EN/AR/TR; `#device=ipad` and `#device=duo` lay the same slides out for iPad 13-inch and iPhone Duo |
 | `iap.html` | Promotional images for the two in-app purchases (1024 x 1024, no text, as Apple asks) |
 | `render.sh` | Renders everything into `out/` (git-ignored) with headless Chrome and ImageMagick |
 | `metadata/` | Name, subtitle, promotional text, description, keywords, URLs, categories, review notes (fastlane `deliver` layout) |
@@ -29,20 +29,24 @@ The app screens come from `docs/screenshots/ios/<lang>/` (captured on the iPhone
 ## Outputs
 
 - `out/en-US/`, `out/ar-SA/`, `out/tr/`: `large/` 1320 x 2868 ("iPhone with Dynamic Island, large display",
-  iPhone 18 Pro Max) and `medium/` 1206 x 2622 ("medium display", the size App Store Connect requires). Eight slides
-  each; slide N is `NN.png` in every folder.
+  iPhone 18 Pro Max) and `medium/` 1206 x 2622 ("medium display", the size App Store Connect requires). Six slides
+  each; slide N is `NN.png` in every folder. **No slide, caption or captured screen may say or show "Android", a
+  phone maker or a device name** (App Review 2.3.10, D-111): the listing says "your other phone"; the Bridge screen
+  ("Android", "Pixel 8") and the paywall ("Your Android SIM") stay out, and the rendered images are OCR-checked
+  before upload.
 - `out/<locale>/ipad/`: 2064 x 2752 (iPad 13-inch, `APP_IPAD_PRO_3GEN_129`). `out/<locale>/duo/`: 2853 x 2007
   (iPhone Duo inner display, `APP_IPHONE_DUO`; required from April 2027 for apps built with the iOS 27.1 SDK or later,
   and they add the "made for iPhone Duo" badge to the product page). A slide whose screen has no capture for that
   device is left out with a warning: the Duo has no `10-cloud-mode` and no `09-privacy` yet (its old privacy screen
-  said nothing leaves the two phones, untrue since Cloud mode shipped), so `duo/` has six (no `04.png` or `07.png`);
+  said nothing leaves the two phones, untrue since Cloud mode shipped), so `duo/` has four (no `04.png` or `06.png`);
+  the iPad has no `10-cloud-mode` (its "How Cloud mode works" pane says "Android phone", D-111), so `ipad/` has five;
   `upload-custom-page.sh` skips them too. Upload each with
   `asc screenshots upload --app 6838659501 --version <v> --locale <locale> --path out/<locale>/<device> --device-type <type> --replace --confirm`.
 - Capturing: demo mode with `-PairlineMarketing` and the status bar at 9:41 (`xcrun simctl status_bar … override`).
   Arabic with `-AppleLanguages "(ar)" -AppleLocale "ar_SA@numbers=latn"` (Western digits), Turkish `"(tr)"` / `tr_TR`.
   `10-cloud-mode` is the Settings tab with `-PairlineDemoCloud` (debug builds: the demo bridge is reached through
-  Cloud mode's direct connection, "Cloud mode · straight to your home"); on iPad, "How Cloud mode works" is then
-  tapped open beside the list.
+  Cloud mode's direct connection, "Cloud mode · straight to your home"); on iPad, "How Cloud mode works" opens beside the
+  list and names Android, so the iPad capture isn't used until that pane can be avoided.
   The iPhone Duo screens are taken with the device open in Device Hub (`simctl io … screenshot --display=<inner>`).
   The Duo needs its own simulator runtime (`com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4`): the plain
   iOS 27.2 runtime lists the iPhone Duo as unsupported.

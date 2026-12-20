@@ -1,28 +1,28 @@
-Pairline puts the SIM card of your Android phone on your iPhone. Leave the Android phone in your bag, on your desk or at home, and use its number from the iPhone you carry.
+Pairline brings the SIM card of your other phone to your iPhone. Leave that phone in your bag, on your desk or at home, and use its number from the iPhone you carry.
 
 MESSAGES AND CODES
-• Read and send SMS, picture and group messages with the Android phone's number
+• Read and send SMS, picture and group messages with the other phone's number
 • Verification codes are spotted automatically, ready to copy, even in the Dynamic Island
 • Quick replies, scheduled texts and message export
-• Notifications from the Android apps you choose, and replies to them from the iPhone
+• Notifications from the other phone's apps you choose, and replies to them from the iPhone
 
 CALLS
-• Calls to the Android number ring on your iPhone, with the familiar iPhone call screen
+• Calls to the other phone's number ring on your iPhone, with the familiar iPhone call screen
 • Answer, hold, mute or hang up from the iPhone, and call from Recents, Siri or the keypad
-• Talk on iPhone (Android 11 or later, a one-time setup): hear the caller and talk on the iPhone itself, with optional live captions made on the device. It doesn't work on every Android phone yet; without it, the call audio plays on the Android phone
+• Talk on iPhone (a one-time setup on the other phone): hear the caller and talk on the iPhone itself, with optional live captions made on the device. It doesn't work with every phone yet; without it, the call audio plays on the other phone
 • Call screening: blocked numbers never ring, and unknown callers can be silenced
 
 CLOUD MODE
-• Leave the Android phone at home, on its charger and Wi-Fi, and keep getting texts, codes and calls anywhere over the internet
+• Leave the other phone at home, on its charger and Wi-Fi, and keep getting texts, codes and calls anywhere over the internet
 • Messages go through your own iCloud, locked so only your two phones can read them; calls go straight between the phones through your home router, or through a server you run yourself
 • Pair over the internet when the phones are already apart
 
 CONTACTS, CALL HISTORY AND MORE
-• Contacts and call history synced from the Android phone, kept on this iPhone only
+• Contacts and call history synced from the other phone, kept on this iPhone only
 • Dual SIM: choose which SIM sends a message or places a call
 • Carrier tools: USSD codes, balance, call settings and voicemail
-• The Android phone's battery and signal at a glance, in a widget and on the Lock Screen
-• Turn on the Android phone's hotspot or mobile data, browse its photos, receive its files, and make it ring when it's lost
+• The other phone's battery and signal at a glance, in a widget and on the Lock Screen
+• Turn on the other phone's hotspot or mobile data, browse its photos, receive its files, and make it ring when it's lost
 • On iPhone, iPad and Mac with Apple silicon
 
 PRIVATE BY DESIGN
@@ -31,11 +31,11 @@ PRIVATE BY DESIGN
 • The source code is public, so anyone can check these promises
 
 HOW IT WORKS
-1. Install the free Pairline Bridge app on the Android phone (Android 9 or later), from getpairline.com
-2. Open Pairline on your iPhone and scan the pairing code the Android phone shows
+1. Install the free Pairline Bridge app on the phone that holds your SIM, from getpairline.com, which lists the phones it runs on
+2. Open Pairline on your iPhone and scan the pairing code the other phone shows
 3. Keep the two phones near each other, or turn on Cloud mode
 
 PRICE
 Try every feature, Cloud mode included, free for a week. Then buy Pairline once to keep using it, and add Cloud mode with it or later. There's no subscription, and nothing is charged automatically. Messages you've already synced stay readable either way.
 
-Demo mode is always free: it shows the whole app with sample data, no Android phone needed.
+Demo mode is always free: it shows the whole app with sample data, no second phone needed.

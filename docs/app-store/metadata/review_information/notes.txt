@@ -1,6 +1,8 @@
-NO LOGIN, NO ACCOUNTS: Pairline has no sign-in, sign-up, username or password, so no demo account exists or is needed. Every screen can be seen without an Android phone in the free demo mode (launch, tap Continue until "How would you like to start?", then "Explore the demo").
+FIXED for 5.2.5 and 2.3.10 (same build 34): the subtitle no longer says "iPhone"; the listing text, screenshots and header images no longer mention or show Android (they say "your other phone"). Android is named below only to explain the app.
 
-Pairline is the iPhone half of a two-phone setup. It relays SMS, calls, contacts, call history and USSD codes from the user's own Android phone, which runs our free "Pairline Bridge" app (getpairline.com), over a link encrypted end to end between the two phones: Bluetooth and the local Wi-Fi network nearby, and the internet with the optional Cloud mode. There are no Pairline servers and no accounts.
+NO LOGIN, NO ACCOUNTS: Pairline has no sign-in, sign-up, username or password, so no demo account exists or is needed. Every screen can be seen in the free demo mode (steps below).
+
+Pairline is the iPhone half of a two-phone setup. It relays SMS, calls, contacts, call history and USSD codes from the user's own Android phone, which runs our free "Pairline Bridge" app (getpairline.com), over a link encrypted end to end between the two phones: Bluetooth and the local Wi-Fi network nearby, and the internet with the optional Cloud mode.
 
 HOW TO REVIEW WITHOUT AN ANDROID PHONE
 1. Launch the app and tap Continue until "How would you like to start?".
@@ -9,17 +11,17 @@ HOW TO REVIEW WITHOUT AN ANDROID PHONE
 4. Cloud mode: Settings > Connection > "How Cloud mode works". It needs a real paired Android phone, so the demo shows the explanation, not the switch.
 
 CLOUD MODE (optional, off by default)
-The Android phone stays at home; the iPhone keeps getting and sending texts, codes and calls over the internet. Messages are records sealed end to end in Pairline's CloudKit public database (readable only by the iCloud account that wrote them, deleted once read). The user's Android phone reaches them through CloudKit Web Services with a web auth token the iPhone gives it (CKFetchWebAuthTokenOperation). CloudKit subscriptions wake the iPhone; a Notification Service Extension unseals the message. Calls can also go straight between the phones through the home router, or a relay server the user runs. Pairline runs no server.
+The Android phone stays at home; the iPhone keeps getting and sending texts, codes and calls over the internet. Messages are records sealed end to end in Pairline's CloudKit public database (readable only by the iCloud account that wrote them, deleted once read). The Android phone reaches them through CloudKit Web Services with a token from CKFetchWebAuthTokenOperation. CloudKit subscriptions wake the iPhone; a Notification Service Extension unseals the message. Calls can also go straight between the phones through the home router, or a relay server the user runs. Pairline runs no server.
 
 IN-APP PURCHASES (all non-consumable; no subscription)
 - "7-day Trial" (free): 7 days of every feature, Cloud mode included. No payment method needed.
 - "Pairline Full Access": unlocks Pairline permanently.
 - "Full Access + Cloud Mode": both in one purchase, chosen with the "Add Cloud mode" switch on the paywall.
 - "Cloud Mode": the add-on alone, offered only to Full Access owners without it.
-Nothing is sold before pairing. After one free sync, the paywall shows the trial, Buy now, the trial's length, what stops and the price; it can be closed and synced data stays readable. Demo: Settings > "Unlock Pairline". Restore Purchases: start screen, paywall, Settings.
+Nothing is sold before pairing. After one free sync, the paywall shows the trial, Buy now and the price; it can be closed and synced data stays readable. Demo: Settings > "Unlock Pairline". Restore Purchases: start screen, paywall, Settings.
 
 CALLKIT AND CALL AUDIO
-CallKit shows calls ringing on the user's own Android phone (the SIM is there). With "Talk on iPhone" (set up in the Android app) the call's audio goes between the phones: the iPhone plays the caller and sends the microphone. Nothing is recorded. Not offered in China mainland.
+CallKit shows calls ringing on the user's Android phone (the SIM is there). With "Talk on iPhone" (set up in the Android app) the call's audio goes between the phones: the iPhone plays the caller and sends the microphone. Nothing is recorded. Not offered in China mainland.
 
 BACKGROUND MODES
 - bluetooth-central: keeps the link to the user's Android phone.
@@ -31,4 +33,4 @@ WHEN EACH PERMISSION IS ASKED
 Bluetooth: pairing. Camera: scanning a pairing code. Local Network: when the Wi-Fi link starts. Notifications: after pairing, or in Settings. Microphone: when Talk on iPhone is first offered, with the app open. Speech Recognition: only for live captions, on the device. Photo Library (add only): Save Image or Save Video for a file the Android phone sent.
 
 NETWORK
-Nearby: only the user's own Android phone (Bluetooth; Bonjour _pairline._tcp). Cloud mode adds iCloud (CloudKit) and the user's own Android phone at home or relay server. Internet sharing only shows the Android phone's proxy address for Wi-Fi settings; no VPN.
+Nearby: only the user's own Android phone (Bluetooth; Bonjour _pairline._tcp). Cloud mode adds iCloud (CloudKit) and, if set up, the user's own relay server. Internet sharing only shows the Android phone's proxy address for Wi-Fi settings; no VPN.

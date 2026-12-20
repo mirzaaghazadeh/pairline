@@ -1,1 +1,1 @@
-dual,second phone,otp,verification code,two phones,card,relay,ussd,text,message,forward,number
+dual,second phone,otp,verification code,two phones,card,relay,ussd,text,message,forward,sim

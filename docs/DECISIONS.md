@@ -2134,3 +2134,29 @@ TestFlight-only switch.
   to end and deleted within seconds to a day. docs/app-store/README.md keeps D-108's question about the per-container
   account id open.
 - PRIVACY.md and RELEASING.md say Cloud mode is in every build; the review notes explain it.
+
+### D-111 — The App Store listing names no other platform and no "iPhone" in the subtitle (2026-12-20)
+
+App Review rejected 1.0.1 (build 34, submitted 2026-12-08) under **5.2.5** ("Terms for iPhone in the app subtitle in
+an inappropriate manner") and **2.3.10** ("Revise the app's description, subtitle, and screenshots to remove Android
+references"). The app itself was not questioned, so the fix is metadata only and build 34 goes back unchanged.
+
+- **Subtitle:** "Use your other phone's number" (ar-SA "استخدم رقم هاتفك الآخر", tr "Diğer telefonunuzun numarası"),
+  replacing "Your Android SIM on iPhone".
+- **Description and promotional text** in all three locales say "your other phone" or "the phone that holds your SIM"
+  wherever they said Android; How it works sends people to getpairline.com, "which lists the phones it runs on", so
+  the requirement is still stated before anyone downloads. "iPhone" stays where it says what the app runs on.
+- **Keywords:** "number" (now in the subtitle) → "sim" (it left the subtitle); Arabic "رقم" → "شريحة", Turkish
+  "numara" → "sim".
+- **Screenshots:** six slides instead of eight. The Bridge slide is dropped (its screen labels the phone "Android"
+  and shows the demo's "Pixel 8"), and so is the paywall slide (its subtitle says "Your Android SIM on your
+  iPhone"); four captions reworded. The iPad Cloud mode capture is removed because its "How Cloud mode works" pane
+  names Android, so the iPad has five slides and the Duo four. Every rendered image was OCR-checked (macOS Vision)
+  for Android, أندرويد, Pixel, Galaxy and Samsung before upload. The product page header and search-results images
+  were re-rendered and swapped.
+- **Review notes** open with what changed; they still name Android, which only App Review reads.
+- **Not changed:** the app's own screens keep saying Android, because they explain the setup to someone who has
+  already downloaded it. If App Review raises 2.3.10 about the app itself, the answer is the guideline's exception
+  for specific interactive functionality: Pairline only works with the user's own Android phone. The custom product
+  pages and the two in-app events still name Android and reuse the old slides; they get the same treatment before
+  they're submitted.
