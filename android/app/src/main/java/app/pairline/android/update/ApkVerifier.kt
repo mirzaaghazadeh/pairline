@@ -3,6 +3,8 @@ package app.pairline.android.update
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.pm.PackageInfoCompat
 import java.io.File
 import java.security.MessageDigest
 
@@ -33,20 +35,35 @@ internal object ApkVerifier {
         if (!ReleaseNotes.isSha256(expectedSha256) || sha256(file) != expectedSha256) return VerifyFailure.CHECKSUM
         val pm = context.packageManager
         @Suppress("DEPRECATION")
-        val candidate = pm.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNING_CERTIFICATES)
-            ?: return VerifyFailure.PACKAGE
+        val candidate = pm.getPackageArchiveInfo(file.path, signingFlag) ?: return VerifyFailure.PACKAGE
         @Suppress("DEPRECATION")
-        val installed = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+        val installed = pm.getPackageInfo(context.packageName, signingFlag)
         if (candidate.packageName != context.packageName) return VerifyFailure.PACKAGE
-        if (candidate.longVersionCode <= installed.longVersionCode) return VerifyFailure.PACKAGE
+        if (PackageInfoCompat.getLongVersionCode(candidate) <= PackageInfoCompat.getLongVersionCode(installed)) {
+            return VerifyFailure.PACKAGE
+        }
         if (!SignerCheck.sameSigners(signers(installed), signers(candidate))) return VerifyFailure.SIGNATURE
         return null
     }
 
-    /** SHA-256 digests of the signing certificates (Android 9+ signing info). */
+    /** Signing info on Android 9+; the older-phones build (D-112) reads the plain signatures on Android 7 and 8. */
+    @Suppress("DEPRECATION")
+    private val signingFlag: Int
+        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            PackageManager.GET_SIGNATURES
+        }
+
+    /** SHA-256 digests of the signing certificates. */
     private fun signers(info: PackageInfo): Set<String> {
-        val signing = info.signingInfo ?: return emptySet()
-        val certs = if (signing.hasMultipleSigners()) signing.apkContentsSigners else signing.signingCertificateHistory
+        val certs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val signing = info.signingInfo ?: return emptySet()
+            if (signing.hasMultipleSigners()) signing.apkContentsSigners else signing.signingCertificateHistory
+        } else {
+            @Suppress("DEPRECATION")
+            info.signatures
+        }
         return certs.orEmpty().map { hex(MessageDigest.getInstance("SHA-256").digest(it.toByteArray())) }.toSet()
     }
 

@@ -2160,3 +2160,40 @@ references"). The app itself was not questioned, so the fix is metadata only and
   for specific interactive functionality: Pairline only works with the user's own Android phone. The custom product
   pages and the two in-app events still name Android and reuse the old slides; they get the same treatment before
   they're submitted.
+
+### D-112 — A second APK for phones older than Android 9 (2026-12-21)
+
+A tester's phone, a Hanofer 5300 4G keypad phone, refused 1.9.9 with "There was a problem parsing the package".
+Settings says Android 12, but its kernel is 3.18.79 and its modem software is MediaTek's MT6735/6737 branch, so it
+runs Android 8.1 or older: Android 9 needs kernel 4.4 or newer. Such phones are cheap, hold a SIM and sit on a charger,
+which is exactly a bridge's job, and they're sold with a made-up version number, so their owners can't tell. The
+maintainer chose a separate APK over lowering D-038's minimum for everyone, so the standard APK is unchanged on the
+phones it already serves.
+
+- **Build:** the same code with `-Ppairline.legacy=true`: minSdk 24 (Android 7), `BuildConfig.LEGACY`, and a plain
+  launcher icon from `src/legacy/res` (Android 7 has no adaptive icons; the adaptive one moved to `mipmap-anydpi-v26`).
+  Android 7 is the floor because current AndroidX (Compose Material 3's ripple) needs API 24. Without the flag
+  nothing changes. CI lints both builds, so code that needs a newer API stays behind a version check.
+- **Release:** `android-release.yml` builds both from the tag (the second after a clean) and signs both with the same
+  key; apksigner adds the v2 signature the second one needs, since Android 7 and 8 can't read v3 alone, and the workflow
+  checks it's there and that the certificates match. One provenance bundle covers both; VirusTotal, the second build
+  and the tracker scan run for each, with "Older phones …" rows in the notes. The app's update check in the older-phones
+  build takes only `pairline-bridge-<version>-legacy.apk` and the "Older phones APK SHA-256" row; the standard build's
+  pattern can't match that row.
+- **What Android 7 and 8 lose** (the rest has fallbacks: notification channels, signal bars from the listener, mobile
+  data from the setting, reply detection without semantic actions, update checks with the older signature API, Kotlin's
+  Base64 instead of `java.util.Base64`):
+  - Answering a call from the iPhone needs Android 8 (`acceptRingingCall`); on 7 the bridge answers UNSUPPORTED.
+  - USSD needs Android 8 (`sendUssdRequest`); `caps` leaves out `ussd` on 7.
+  - Pairline's own hotspot needs Android 8 (local-only hotspot); Settings hides it on 7.
+  - Declining and ending a call: Android 9 added `TelecomManager.endCall()`. On 7 and 8 the bridge calls the phone
+    app's `ITelephony.endCall()` by reflection, which checks CALL_PHONE. Hidden-API restrictions start with Android 9,
+    where this is never called. A maker that changed the phone app makes it fail, and the iPhone hears FAILED.
+    `call.control` is listed on 7 and 8 when CALL_PHONE is granted.
+  - Talk on iPhone and Wireless debugging were already Android 11+ and 12+.
+  - `READ_PHONE_NUMBERS` and `ANSWER_PHONE_CALLS` don't exist on Android 7, so setup no longer asks for them there;
+    the phone's numbers come with `READ_PHONE_STATE`.
+- **Not tested on a device yet** (the maintainer's call): the first build goes to the tester with the Hanofer phone.
+  Unit tests and lint pass for both builds. Unknowns: whether such phones can advertise over Bluetooth LE (otherwise
+  they link over the same Wi-Fi network), and how the screens look on a 2.8-inch screen.
+- Released as Pairline Bridge 1.11.0. 1.10.0 never got a release, so 1.11.0 also brings its changes.

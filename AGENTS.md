@@ -89,7 +89,7 @@ one, stop and ask the maintainer instead of working around it.
 |----------------|-----------------------------------------------------|------------------------------------------------|
 | Language       | Kotlin                                              | Swift                                          |
 | UI             | Jetpack Compose                                     | SwiftUI                                        |
-| Minimum OS     | Android 9 (API 28; D-038)                           | iOS 16                                         |
+| Minimum OS     | Android 9 (API 28; D-038); older-phones APK Android 7 (API 24; D-112) | iOS 16                          |
 | Target         | latest (API 36)                                     | latest                                         |
 | Build          | Gradle, Kotlin DSL + version catalog, JDK 17        | Xcode + XcodeGen (`ios/project.yml`)           |
 | Key frameworks | Telephony/SmsManager, InCallService (companion), BLE GATT server, Wireless debugging helper (optional; BoringSSL for its pairing) | CallKit, CoreBluetooth, AVAudioSession, CryptoKit, StoreKit 2 |
@@ -123,6 +123,9 @@ LICENSE.md      FSL-1.1-ALv2
 - Build the debug APK: `./gradlew assembleDebug` (output in `app/build/outputs/apk/debug/`)
 - Unit tests: `./gradlew test`
 - Lint: `./gradlew lint`
+- The older-phones build (Android 7+, D-112): add `-Ppairline.legacy=true` to any task, e.g.
+  `./gradlew lint assembleRelease -Ppairline.legacy=true`. Code that uses an API newer than Android 7 goes behind a
+  version check; CI lints this build too
 - Everything CI runs: `./gradlew assembleDebug assembleRelease test lint`, then
   `../.github/scripts/android-policy-check.sh app/build/outputs/apk/release/app-release-unsigned.apk release`
   (fails on `INTERNET` permission, forbidden SDKs or a debuggable release)

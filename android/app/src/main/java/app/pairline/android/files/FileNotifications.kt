@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.pairline.android.AppGraph
@@ -20,6 +21,8 @@ class FileNotifications(private val context: Context) {
     private val lastShown = HashMap<Long, Long>()
 
     fun createChannel() {
+        // Channels are Android 8+; Android 7 (the older-phones build, D-112) has none.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.notif_channel_files), NotificationManager.IMPORTANCE_LOW)

@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.pairline.android.R
@@ -23,9 +24,11 @@ object AccessPrompt {
         if (!Perms.allGranted(context, Perms.NOTIFICATIONS)) return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         val r = LocaleHelper.wrap(context).resources
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, r.getString(R.string.access_channel), NotificationManager.IMPORTANCE_DEFAULT),
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL, r.getString(R.string.access_channel), NotificationManager.IMPORTANCE_DEFAULT),
+            )
+        }
         val open = PendingIntent.getActivity(
             context,
             id,

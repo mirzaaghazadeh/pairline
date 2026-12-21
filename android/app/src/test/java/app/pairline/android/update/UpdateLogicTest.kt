@@ -140,4 +140,48 @@ class UpdateLogicTest {
         assertFalse(SignerCheck.sameSigners(setOf("aa"), setOf("aa", "bb")))
         assertFalse(SignerCheck.sameSigners(emptySet(), emptySet()))
     }
+
+    // ---- The older-phones APK (D-112) ----
+
+    private val sha = "a".repeat(64)
+    private val legacySha = "b".repeat(64)
+
+    private fun releaseWith(body: String, legacyAsset: Boolean = true): String {
+        val v = "1.11.0"
+        val base = "https://github.com/mirzaaghazadeh/pairline/releases/download/android-v$v"
+        val legacy = if (legacyAsset) {
+            """,{"name": "pairline-bridge-$v-legacy.apk", "size": 11, "browser_download_url": "$base/pairline-bridge-$v-legacy.apk"}"""
+        } else {
+            ""
+        }
+        return """[{"tag_name": "android-v$v", "draft": false, "prerelease": false,
+            "html_url": "https://github.com/mirzaaghazadeh/pairline/releases/tag/android-v$v",
+            "body": ${JSONObject.quote(body)},
+            "assets": [{"name": "pairline-bridge-$v.apk", "size": 10, "browser_download_url": "$base/pairline-bridge-$v.apk"}$legacy]}]"""
+    }
+
+    @Test
+    fun eachBuildTakesItsOwnApkAndChecksum() {
+        val json = releaseWith("| APK SHA-256 | `$sha` |\n| Older phones APK SHA-256 | `$legacySha` |\n")
+        val standard = ReleasePicker.latest(json)!!
+        assertEquals("pairline-bridge-1.11.0.apk", standard.apkName)
+        assertEquals(sha, standard.sha256)
+        assertEquals(10L, standard.apkSize)
+        val legacy = ReleasePicker.latest(json, legacy = true)!!
+        assertEquals("pairline-bridge-1.11.0-legacy.apk", legacy.apkName)
+        assertTrue(legacy.apkUrl.endsWith("/android-v1.11.0/pairline-bridge-1.11.0-legacy.apk"))
+        assertEquals(legacySha, legacy.sha256)
+        assertEquals(11L, legacy.apkSize)
+    }
+
+    @Test
+    fun theOlderPhonesBuildSkipsReleasesWithoutItsApkOrChecksum() {
+        assertNull(ReleasePicker.latest(fixture(), legacy = true))
+        assertNull(ReleasePicker.latest(releaseWith("| APK SHA-256 | `$sha` |\n"), legacy = true))
+        assertNull(
+            ReleasePicker.latest(releaseWith("| Older phones APK SHA-256 | `$legacySha` |\n", legacyAsset = false), legacy = true),
+        )
+        // The standard build never reads the older-phones row as its own.
+        assertNull(ReleasePicker.latest(releaseWith("| Older phones APK SHA-256 | `$legacySha` |\n")))
+    }
 }

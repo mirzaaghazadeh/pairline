@@ -187,6 +187,7 @@ class StatusMonitor(
                 dataUsage = dataUsage(),
                 callScreen = CallScreening.held(context),
                 photos = photos(),
+                sdk = Build.VERSION.SDK_INT,
             ),
         )
     }
@@ -239,7 +240,11 @@ class StatusMonitor(
     @Suppress("DEPRECATION")
     private fun legacyListener(subId: Int, tm: TelephonyManager): PhoneStateListener {
         val listener = object : PhoneStateListener() {
-            override fun onSignalStrengthsChanged(signalStrength: SignalStrength?) = changed()
+            override fun onSignalStrengthsChanged(signalStrength: SignalStrength?) {
+                // Android 7 and 8 can't be asked for the level later (TelephonyManager.getSignalStrength is 9+).
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) signalStrength?.let { sims.signalLevels[subId] = it.level }
+                changed()
+            }
             override fun onServiceStateChanged(serviceState: ServiceState?) {
                 serviceState?.let { sims.serviceStates[subId] = it.state }
                 changed()
@@ -260,8 +265,9 @@ class StatusMonitor(
             }
         }
         var events = PhoneStateListener.LISTEN_SIGNAL_STRENGTHS or PhoneStateListener.LISTEN_SERVICE_STATE or
-            PhoneStateListener.LISTEN_CALL_STATE or PhoneStateListener.LISTEN_USER_MOBILE_DATA_STATE or
-            PhoneStateListener.LISTEN_MESSAGE_WAITING_INDICATOR
+            PhoneStateListener.LISTEN_CALL_STATE or PhoneStateListener.LISTEN_MESSAGE_WAITING_INDICATOR
+        // Android 9+; the older-phones build also runs on 7 and 8 (D-112).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) events = events or PhoneStateListener.LISTEN_USER_MOBILE_DATA_STATE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) events = events or PhoneStateListener.LISTEN_DISPLAY_INFO_CHANGED
         tm.listen(listener, events)
         return listener

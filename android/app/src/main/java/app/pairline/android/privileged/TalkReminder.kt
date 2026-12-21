@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -29,9 +30,11 @@ object TalkReminder {
         if (boot != -1 && prefs.getInt(SHOWN_BOOT, -2) == boot) return
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
-        context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.talk_reminder_channel), NotificationManager.IMPORTANCE_DEFAULT),
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
+                NotificationChannel(CHANNEL, context.getString(R.string.talk_reminder_channel), NotificationManager.IMPORTANCE_DEFAULT),
+            )
+        }
         val tap = PendingIntent.getActivity(
             context,
             ID,

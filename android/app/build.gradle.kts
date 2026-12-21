@@ -7,6 +7,10 @@ plugins {
 val protocolVectors: File = file("../../protocol/test-vectors/v0.json")
 val remoteProtocolVectors: File = file("../../protocol/test-vectors/v1-remote.json")
 
+// The older-phones build (D-112): `-Ppairline.legacy=true` makes the same app for Android 7 and 8 as well, released
+// next to the standard APK as pairline-bridge-<version>-legacy.apk. Without the flag everything builds as before.
+val legacy: Boolean = providers.gradleProperty("pairline.legacy").map { it.toBoolean() }.getOrElse(false)
+
 android {
     namespace = "app.pairline.android"
     // AndroidX needs compileSdk 37.1 (Compose BOM 2026.11). This only sets the APIs we compile against;
@@ -18,13 +22,15 @@ android {
     defaultConfig {
         // Final since 1.0.0 (D-037). Changing it would break updates.
         applicationId = "app.pairline.android"
-        // Android 9 and later (D-038; was Android 11).
-        minSdk = 28
+        // Android 9 and later (D-038; was Android 11); the older-phones build, Android 7 and later (D-112).
+        minSdk = if (legacy) 24 else 28
         targetSdk = 36
         // A release tag must be android-v<versionName>; the release workflow checks this.
         // Raise versionCode for every release.
-        versionCode = 27
-        versionName = "1.10.0"
+        versionCode = 28
+        versionName = "1.11.0"
+        // The update check picks the APK made for this build (D-112).
+        buildConfigField("boolean", "LEGACY", legacy.toString())
 
         externalNativeBuild {
             cmake {
@@ -32,6 +38,11 @@ android {
                 arguments += "-DANDROID_STL=c++_static"
             }
         }
+    }
+
+    sourceSets {
+        // Android 7 can't show the adaptive icon: the older-phones build adds a plain one (D-112).
+        if (legacy) getByName("main").res.srcDir("src/legacy/res")
     }
 
     androidResources {

@@ -7,7 +7,6 @@ import java.nio.ByteOrder
 import java.security.PrivateKey
 import java.security.Signature
 import java.security.interfaces.RSAPublicKey
-import java.util.Base64
 
 /**
  * The formats adbd expects for Pairline's key (D-054). Plain JVM code so unit tests can check it.
@@ -35,7 +34,7 @@ internal object AdbKeyFormat {
         buffer.put(littleEndian(key.modulus))
         buffer.put(littleEndian(rr))
         buffer.putInt(key.publicExponent.toInt())
-        val base64 = Base64.getEncoder().encode(buffer.array())
+        val base64 = app.pairline.android.protocol.B64.encodeToBytes(buffer.array())
         return base64 + " $name\u0000".toByteArray(Charsets.UTF_8)
     }
 

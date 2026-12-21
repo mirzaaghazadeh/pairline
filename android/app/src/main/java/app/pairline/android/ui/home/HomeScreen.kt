@@ -687,9 +687,7 @@ private fun KeepRunningCard(tick: Int, navigate: (Route) -> Unit) {
     val exempt = remember(tick) { SystemActions.isIgnoringBatteryOptimizations(context) }
     val notifications = remember(tick) { Perms.allGranted(context, Perms.NOTIFICATIONS) }
     // App info › Battery › "Restrict background activity": Android then stops Pairline's link in the background.
-    val restricted = remember(tick) {
-        context.getSystemService(android.app.ActivityManager::class.java)?.isBackgroundRestricted == true
-    }
+    val restricted = remember(tick) { SystemActions.isBackgroundRestricted(context) }
     val maker = remember { Maker.detect() }
     SectionCard(title = stringResource(R.string.home_keep_running)) {
         if (restricted) {

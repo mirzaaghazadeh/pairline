@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The older-phones build only (D-112): Android 7 has no adaptive icons (mipmap-anydpi-v26 in main), so it gets the
+     same two links on the brand-blue gradient, drawn whole on a rounded square. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_launcher_legacy_background" />
+    <item android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>

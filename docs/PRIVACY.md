@@ -159,12 +159,15 @@ log line, already redacted, to the iPhone's system log, which a connected Mac ca
 
 ### Android
 
+The older-phones APK (D-112) is the same app and asks for the same permissions; it also runs on Android 7 and 8, where
+rows below that start at Android 9 apply too, and where the differences are noted.
+
 | Permission | Why | Asked |
 |------------|-----|-------|
 | `RECEIVE_SMS`, `READ_SMS`, `SEND_SMS` | Relay SMS both ways; read history when the iPhone asks; look up a sent message's id so both phones agree on it | Setup |
-| `READ_PHONE_STATE`, `READ_PHONE_NUMBERS` | List SIMs, pick a SIM, see calls ringing, show signal and your numbers on the iPhone | Setup |
-| `CALL_PHONE` | Place calls (including to your voicemail) and run USSD and call-settings codes from the iPhone | Setup |
-| `ANSWER_PHONE_CALLS` | Answer, decline and end calls from the iPhone | Setup |
+| `READ_PHONE_STATE`, `READ_PHONE_NUMBERS` | List SIMs, pick a SIM, see calls ringing, show signal and your numbers on the iPhone. Android 7 has no `READ_PHONE_NUMBERS`; `READ_PHONE_STATE` covers the numbers there (D-112) | Setup |
+| `CALL_PHONE` | Place calls (including to your voicemail) and run USSD and call-settings codes from the iPhone. On Android 7 and 8 (the older-phones APK, D-112) also decline and end calls, which Android checks against this permission there | Setup |
+| `ANSWER_PHONE_CALLS` | Answer, decline and end calls from the iPhone (Android 8+; on Android 8 answering only) | Setup |
 | `CALL_COMPANION_APP` | Receive call events as a companion app | Install |
 | `READ_CALL_LOG` | The caller's number on Android 12+, call history on the iPhone, missed vs declined | Setup, optional |
 | `WRITE_CALL_LOG` | Delete call-history entries you delete on the iPhone, and nothing else (D-043) | Setup, optional, together with `READ_CALL_LOG` (one Android dialog); or from "What your iPhone can do" |

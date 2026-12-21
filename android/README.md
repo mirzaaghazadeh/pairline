@@ -4,7 +4,7 @@ The free Android app that lends this phone's SIM to the user's iPhone. See `../d
 picture and `../docs/PROTOCOL.md` for the wire format.
 
 - **Build:** Gradle with Kotlin DSL and a version catalog (`gradle/libs.versions.toml`), JDK 17
-- **Versions:** applicationId `app.pairline.android` (final, D-037), minSdk 28 (Android 9, D-038), compileSdk 37, targetSdk 36
+- **Versions:** applicationId `app.pairline.android` (final, D-037), minSdk 28 (Android 9, D-038; the older-phones build, `-Ppairline.legacy=true`, minSdk 24, Android 7, D-112), compileSdk 37, targetSdk 36
 - **UI:** Jetpack Compose, Material 3, English / Persian / Arabic / Turkish (D-019)
 - **Permissions:** every permission is listed in `../docs/PRIVACY.md`. Network code is fenced by
   `../.github/scripts/network-code-check.sh` (D-041): the update check in `update/` talks to GitHub only.

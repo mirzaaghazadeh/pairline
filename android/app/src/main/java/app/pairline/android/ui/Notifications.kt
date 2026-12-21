@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.pairline.android.AppGraph
@@ -25,6 +26,8 @@ object Notifications {
     private const val UPDATE_CHANNEL = "updates"
 
     fun createChannels(context: Context) {
+        // Channels are Android 8+; Android 7 (the older-phones build, D-112) has none.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(
             LINK_CHANNEL,

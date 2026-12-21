@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
@@ -111,8 +112,13 @@ object NotificationMirror {
         val actions = n.actions ?: return null
         fun takesText(a: Notification.Action) = a.actionIntent != null &&
             a.remoteInputs?.any { it.allowFreeFormInput } == true
-        return actions.firstOrNull { takesText(it) && it.semanticAction == Notification.Action.SEMANTIC_ACTION_REPLY }
-            ?: actions.firstOrNull(::takesText)
+        // Semantic actions are Android 9+; before that the first action that takes text is the reply (D-112).
+        val marked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            actions.firstOrNull { takesText(it) && it.semanticAction == Notification.Action.SEMANTIC_ACTION_REPLY }
+        } else {
+            null
+        }
+        return marked ?: actions.firstOrNull(::takesText)
     }
 
     /**
@@ -127,7 +133,7 @@ object NotificationMirror {
         for (input in inputs) if (input.allowFreeFormInput) results.putCharSequence(input.resultKey, text.take(MAX_REPLY))
         val intent = Intent()
         RemoteInput.addResultsToIntent(inputs, intent, results)
-        RemoteInput.setResultsSource(intent, RemoteInput.SOURCE_FREE_FORM_INPUT)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) RemoteInput.setResultsSource(intent, RemoteInput.SOURCE_FREE_FORM_INPUT)
         return try {
             action.actionIntent.send(context, 0, intent)
             Log.i(TAG, "replied to a mirrored notification")

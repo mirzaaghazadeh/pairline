@@ -87,9 +87,7 @@ fun CloudModeScreen(navigate: (Route) -> Unit, back: () -> Unit) {
         }
     }
     val exempt = remember(tick) { SystemActions.isIgnoringBatteryOptimizations(context) }
-    val restricted = remember(tick) {
-        context.getSystemService(android.app.ActivityManager::class.java)?.isBackgroundRestricted == true
-    }
+    val restricted = remember(tick) { SystemActions.isBackgroundRestricted(context) }
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(

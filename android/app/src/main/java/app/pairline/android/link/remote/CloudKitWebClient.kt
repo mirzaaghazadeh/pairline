@@ -1,12 +1,13 @@
 package app.pairline.android.link.remote
 
+import app.pairline.android.protocol.B64
+import app.pairline.android.protocol.B64u
 import app.pairline.android.protocol.RemoteEnvironment
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.URL
 import java.net.URLEncoder
-import java.util.Base64
 import javax.net.ssl.HttpsURLConnection
 import org.json.JSONArray
 import org.json.JSONObject
@@ -58,7 +59,7 @@ class CloudKitWebClient(
         if (text.length <= MAX_SEALED_TEXT) {
             fields.put("sealed", JSONObject().put("value", text))
         } else {
-            fields.put("payload", JSONObject().put("value", Base64.getEncoder().encodeToString(sealed)))
+            fields.put("payload", JSONObject().put("value", B64.encode(sealed)))
         }
         fields.put("mailbox", JSONObject().put("value", mailbox.id))
         val operation = JSONObject().put("operationType", "create")
@@ -98,7 +99,7 @@ class CloudKitWebClient(
         val fields = json.optJSONObject("fields") ?: return null
         val sealed = fields.optJSONObject("sealed")?.optString("value")?.takeIf { it.isNotEmpty() }?.let(::fromB64u)
             ?: fields.optJSONObject("payload")?.optString("value")?.takeIf { it.isNotEmpty() }
-                ?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }
+                ?.let { runCatching { B64.decode(it) }.getOrNull() }
             ?: return null
         val created = json.optJSONObject("created")?.optLong("timestamp") ?: 0L
         return Parsed(MailRecord(name, sealed), created)
@@ -162,9 +163,9 @@ class CloudKitWebClient(
 
         private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
 
-        private fun b64u(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        private fun b64u(bytes: ByteArray): String = B64u.encode(bytes)
 
-        private fun fromB64u(text: String): ByteArray? = runCatching { Base64.getUrlDecoder().decode(text) }.getOrNull()
+        private fun fromB64u(text: String): ByteArray? = B64u.decodeOrNull(text)
     }
 
     /** HTTPS to [HOST] only, no redirects, no cookies, a generic User-Agent. */

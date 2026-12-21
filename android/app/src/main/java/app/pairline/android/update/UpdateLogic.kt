@@ -74,13 +74,19 @@ object GitHubHosts {
 }
 
 object ReleaseNotes {
-    // The row the release workflow writes: | APK SHA-256 | `<64 hex>` |
+    // The rows the release workflow writes: | APK SHA-256 | `<64 hex>` |, and for the older-phones APK (D-112)
+    // | Older phones APK SHA-256 | `<64 hex>` |, which the first pattern never matches.
     private val shaRow = Regex("""^\s*\|\s*APK SHA-256\s*\|\s*`([0-9A-Fa-f]{64})`\s*\|""", RegexOption.MULTILINE)
+    private val legacyShaRow =
+        Regex("""^\s*\|\s*Older phones APK SHA-256\s*\|\s*`([0-9A-Fa-f]{64})`\s*\|""", RegexOption.MULTILINE)
 
-    /** The APK's SHA-256 from the release notes, lowercase, or null if the row is missing or there are two different ones. */
-    fun sha256(body: String?): String? {
+    /**
+     * The APK's SHA-256 from the release notes, lowercase, or null if the row is missing or there are two different ones.
+     * [legacy]: the older-phones APK's row (D-112).
+     */
+    fun sha256(body: String?, legacy: Boolean = false): String? {
         if (body == null) return null
-        val all = shaRow.findAll(body).map { it.groupValues[1].lowercase() }.toSet()
+        val all = (if (legacy) legacyShaRow else shaRow).findAll(body).map { it.groupValues[1].lowercase() }.toSet()
         return all.singleOrNull()
     }
 
@@ -95,25 +101,26 @@ object ReleasePicker {
      * The newest release that is published (not a draft), not a pre-release, tagged `android-v<x.y.z>`, with the
      * asset `pairline-bridge-<x.y.z>.apk` on github.com and exactly one SHA-256 row in its notes. Releases that
      * miss any of these are skipped: an APK we can't check is never offered. Null if there is none.
+     * [legacy]: for the older-phones build (D-112), the asset `pairline-bridge-<x.y.z>-legacy.apk` and its own row.
      */
-    fun latest(releasesJson: String): ReleaseCandidate? {
+    fun latest(releasesJson: String, legacy: Boolean = false): ReleaseCandidate? {
         val array = runCatching { JSONArray(releasesJson) }.getOrNull() ?: return null
         var best: ReleaseCandidate? = null
         for (i in 0 until array.length()) {
             val release = array.optJSONObject(i) ?: continue
-            val candidate = candidate(release) ?: continue
+            val candidate = candidate(release, legacy) ?: continue
             if (best == null || candidate.version > best.version) best = candidate
         }
         return best
     }
 
-    private fun candidate(release: JSONObject): ReleaseCandidate? {
+    private fun candidate(release: JSONObject, legacy: Boolean): ReleaseCandidate? {
         if (release.optBoolean("draft", true) || release.optBoolean("prerelease", true)) return null
         val tag = release.optString("tag_name")
         if (!tag.startsWith(TAG_PREFIX)) return null
         val version = SemVer.parse(tag.removePrefix(TAG_PREFIX)) ?: return null
-        val sha = ReleaseNotes.sha256(release.optString("body")) ?: return null
-        val apkName = "pairline-bridge-$version.apk"
+        val sha = ReleaseNotes.sha256(release.optString("body"), legacy) ?: return null
+        val apkName = if (legacy) "pairline-bridge-$version-legacy.apk" else "pairline-bridge-$version.apk"
         val assets = release.optJSONArray("assets") ?: return null
         var asset: JSONObject? = null
         for (i in 0 until assets.length()) {

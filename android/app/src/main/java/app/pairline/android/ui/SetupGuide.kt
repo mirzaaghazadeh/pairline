@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
@@ -31,10 +32,12 @@ object SetupGuide {
         if (!Perms.allGranted(context, Perms.NOTIFICATIONS)) return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         val r = LocaleHelper.wrap(context).resources
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, r.getString(R.string.guide_channel), NotificationManager.IMPORTANCE_HIGH)
-                .apply { setSound(null, null) },
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL, r.getString(R.string.guide_channel), NotificationManager.IMPORTANCE_HIGH)
+                    .apply { setSound(null, null) },
+            )
+        }
         val back = PendingIntent.getActivity(
             context,
             ID,

@@ -65,6 +65,9 @@ class SimDirectory(private val context: Context) {
     val serviceStates = ConcurrentHashMap<Int, Int>()
     val displayOverrides = ConcurrentHashMap<Int, Int>()
 
+    /** Signal bars (0–4) per subscription on Android 7 and 8, which can't be asked for them (D-112). */
+    val signalLevels = ConcurrentHashMap<Int, Int>()
+
     /** The message-waiting indicator per subscription: a voicemail is waiting (D-082). */
     val voicemailWaiting = ConcurrentHashMap<Int, Boolean>()
 
@@ -146,7 +149,12 @@ class SimDirectory(private val context: Context) {
         return list.map { info ->
             val tm = telephony?.createForSubscriptionId(info.subscriptionId)
             val inService = serviceStates[info.subscriptionId]?.let { it == ServiceState.STATE_IN_SERVICE }
-            val signal = if (inService == false) 0 else (tm?.signalStrength?.level ?: 0).coerceIn(0, 4)
+            val level = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                tm?.signalStrength?.level
+            } else {
+                signalLevels[info.subscriptionId]
+            }
+            val signal = if (inService == false) 0 else (level ?: 0).coerceIn(0, 4)
             SimSnapshot(
                 slot = info.simSlotIndex,
                 subId = info.subscriptionId,
@@ -194,7 +202,13 @@ class SimDirectory(private val context: Context) {
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
     private fun numberOf(info: SubscriptionInfo): String? {
-        if (!Perms.granted(context, Manifest.permission.READ_PHONE_NUMBERS)) return null
+        // Android 7 has no READ_PHONE_NUMBERS; READ_PHONE_STATE covers the number there (D-112).
+        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Manifest.permission.READ_PHONE_NUMBERS
+        } else {
+            Manifest.permission.READ_PHONE_STATE
+        }
+        if (!Perms.granted(context, permission)) return null
         val n = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 subs?.getPhoneNumber(info.subscriptionId)

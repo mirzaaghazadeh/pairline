@@ -10,6 +10,7 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -89,14 +90,20 @@ object FindPhone {
         Log.i(TAG, "stopped ringing ($why)")
     }
 
-    private fun showNotification(context: Context) {
-        if (!Perms.allGranted(context, Perms.NOTIFICATIONS)) return
-        val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        val r = LocaleHelper.wrap(context).resources
+    /** The "find" channel, shared with [Ringer]. Channels are Android 8+; Android 7 (the older-phones build, D-112) has none. */
+    internal fun createChannel(nm: NotificationManager, r: android.content.res.Resources) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, r.getString(R.string.find_channel), NotificationManager.IMPORTANCE_HIGH)
                 .apply { setSound(null, null) },
         )
+    }
+
+    private fun showNotification(context: Context) {
+        if (!Perms.allGranted(context, Perms.NOTIFICATIONS)) return
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        val r = LocaleHelper.wrap(context).resources
+        createChannel(nm, r)
         val stop = PendingIntent.getBroadcast(
             context,
             NOTIFICATION_ID,
@@ -175,10 +182,7 @@ object Ringer {
         if (!Perms.allGranted(context, Perms.NOTIFICATIONS)) return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         val r = LocaleHelper.wrap(context).resources
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, r.getString(R.string.find_channel), NotificationManager.IMPORTANCE_HIGH)
-                .apply { setSound(null, null) },
-        )
+        FindPhone.createChannel(nm, r)
         val open = PendingIntent.getActivity(
             context,
             NOTIFICATION_ID,

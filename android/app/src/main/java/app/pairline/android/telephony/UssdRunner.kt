@@ -3,6 +3,7 @@ package app.pairline.android.telephony
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.telephony.TelephonyManager
@@ -22,6 +23,10 @@ class UssdRunner(private val context: Context, private val sims: SimDirectory) {
     /** Starts the request; [emit] gets the `ussd.result` (with the request's id) when the network answers. */
     @SuppressLint("MissingPermission")
     fun run(id: Long, sim: Int?, rawCode: String, emit: (JSONObject) -> Unit) {
+        // Android 7 can't run a USSD code for an app (the older-phones build, D-112); `caps` leaves out `ussd` there.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            throw RequestException(ErrorCode.UNSUPPORTED, "USSD needs Android 8")
+        }
         if (!Perms.granted(context, Manifest.permission.CALL_PHONE)) {
             throw RequestException(ErrorCode.PERMISSION, "CALL_PHONE not granted")
         }

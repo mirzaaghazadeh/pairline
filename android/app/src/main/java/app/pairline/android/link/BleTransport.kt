@@ -257,8 +257,8 @@ class BleTransport(
             val priority = if (on) BluetoothGatt.CONNECTION_PRIORITY_HIGH else BluetoothGatt.CONNECTION_PRIORITY_BALANCED
             for ((address, gatt) in held) {
                 val asked = runCatching { gatt.requestConnectionPriority(priority) }.getOrDefault(false)
-                if (on) {
-                    // Phones without LE 2M keep 1M; Android just ignores the wish.
+                if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    // Phones without LE 2M keep 1M; Android just ignores the wish. Android 7 has 1M only (D-112).
                     runCatching {
                         gatt.setPreferredPhy(BluetoothDevice.PHY_LE_2M_MASK, BluetoothDevice.PHY_LE_2M_MASK,
                             BluetoothDevice.PHY_OPTION_NO_PREFERRED)

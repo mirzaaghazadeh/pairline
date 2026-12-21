@@ -5,6 +5,16 @@ copies the sections into the GitHub release notes, with everything since the las
 contributors (`.github/scripts/release-notes.sh`, D-080). A tag whose version has no section here doesn't build: add
 the section in the same commit that raises `versionName`.
 
+## 1.11.0 (2026-12-21)
+
+- **A version for older phones.** Next to the usual APK, each release now has `pairline-bridge-<version>-legacy.apk`
+  for phones on Android 7 and 8. Use it if installing the usual APK fails with "There was a problem parsing the
+  package". Some phones show "Android 12" in Settings while running an older Android underneath, and their kernel
+  version (Settings › About phone) starts with 3. On these phones everything works except: on Android 7 the iPhone
+  can't answer calls or run USSD codes, Pairline's own hotspot needs Android 8, and ending or declining a call from the
+  iPhone works only if the phone's maker kept Android's own way of doing it. This version updates itself to the next
+  older-phones release.
+
 ## 1.10.0 (2026-11-27)
 
 - **Calls away from home through your own server.** If your home router can't let calls in (common with 4G/5G home

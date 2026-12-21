@@ -326,11 +326,11 @@ class CallTracker(
             runCatching { call.reject(false, null) }
             return
         }
-        if (!Perms.granted(context, Manifest.permission.ANSWER_PHONE_CALLS)) {
+        if (!Perms.granted(context, endCallPermission)) {
             if (attempt == 0) Log.i(TAG, "can't decline it on this phone (no call-control permission)")
             return
         }
-        val ended = runCatching { context.getSystemService(TelecomManager::class.java)?.endCall() == true }.getOrDefault(false)
+        val ended = runCatching { endRingingOrActiveCall() }.getOrDefault(false)
         // Like reject(): Telecom refuses while it's still screening the call, so retry briefly.
         if (!ended && attempt < 15) executor.schedule({ declineBlocked(t, attempt + 1) }, 200, TimeUnit.MILLISECONDS)
     }
@@ -411,6 +411,10 @@ class CallTracker(
         if (call != null) {
             call.answer(VideoProfile.STATE_AUDIO_ONLY)
         } else {
+            // Android 7 has no way for an app to answer (the older-phones build, D-112).
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                throw RequestException(ErrorCode.UNSUPPORTED, "answering needs Android 8")
+            }
             requirePermission(Manifest.permission.ANSWER_PHONE_CALLS)
             val tm = telecom()
             // Telephony reports ringing a moment before Telecom has finished screening the call, and answering in
@@ -434,11 +438,10 @@ class CallTracker(
         if (call != null) {
             call.reject(false, null)
         } else {
-            requirePermission(Manifest.permission.ANSWER_PHONE_CALLS)
-            val tm = telecom()
+            requirePermission(endCallPermission)
             // endCall() returns false while Telecom is still screening the call; retry briefly (see answer()).
             for (attempt in 0 until 15) {
-                if (tm.endCall()) return
+                if (endRingingOrActiveCall()) return
                 Thread.sleep(200)
             }
             throw RequestException(ErrorCode.FAILED, "Android refused to end the call")
@@ -453,8 +456,8 @@ class CallTracker(
         if (call != null) {
             call.disconnect()
         } else {
-            requirePermission(Manifest.permission.ANSWER_PHONE_CALLS)
-            if (!telecom().endCall()) throw RequestException(ErrorCode.FAILED, "Android refused to end the call")
+            requirePermission(endCallPermission)
+            if (!endRingingOrActiveCall()) throw RequestException(ErrorCode.FAILED, "Android refused to end the call")
         }
     }
 
@@ -539,6 +542,23 @@ class CallTracker(
 
     private fun telecom(): TelecomManager = context.getSystemService(TelecomManager::class.java)
         ?: throw RequestException(ErrorCode.UNSUPPORTED, "no telecom service")
+
+    /** What ending a call needs: Telecom's ANSWER_PHONE_CALLS on Android 9+, the phone app's CALL_PHONE before. */
+    private val endCallPermission: String
+        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            Manifest.permission.ANSWER_PHONE_CALLS
+        } else {
+            Manifest.permission.CALL_PHONE
+        }
+
+    /** Ends the ringing or current call. TelecomManager.endCall() is Android 9+; see [LegacyTelephony] for 7 and 8. */
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
+    private fun endRingingOrActiveCall(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        telecom().endCall()
+    } else {
+        LegacyTelephony.endCall(context)
+    }
 
     /** The caller's name, if the number is in the bridge phone's contacts (READ_CONTACTS). */
     fun lookupName(number: String?): String? {

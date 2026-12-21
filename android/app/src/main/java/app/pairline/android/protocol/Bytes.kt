@@ -1,6 +1,6 @@
 package app.pairline.android.protocol
 
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 /** Thrown for anything a peer sends that breaks docs/PROTOCOL.md. The connection is closed. */
 class ProtocolException(message: String) : Exception(message)
@@ -29,19 +29,33 @@ object Hex {
     }
 }
 
-/** Base64url without padding: every binary value in JSON and URIs (PROTOCOL.md, "Encodings"). */
+/**
+ * Base64url without padding: every binary value in JSON and URIs (PROTOCOL.md, "Encodings"). Kotlin's codec rather
+ * than java.util.Base64, which is Android 8+: the older-phones build also runs on Android 7 (D-112).
+ */
 object B64u {
-    private val encoder = Base64.getUrlEncoder().withoutPadding()
-    private val decoder = Base64.getUrlDecoder()
+    private val codec = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
 
-    fun encode(bytes: ByteArray): String = encoder.encodeToString(bytes)
+    fun encode(bytes: ByteArray): String = codec.encode(bytes)
 
     /** Returns null for anything that isn't valid base64url. Padding is tolerated. */
     fun decodeOrNull(text: String): ByteArray? = try {
-        decoder.decode(text)
+        codec.decode(text)
     } catch (_: IllegalArgumentException) {
         null
     }
+}
+
+/** Standard Base64, padded when written and padding optional when read (as java.util.Base64's, D-112). */
+object B64 {
+    private val codec = Base64.Default.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL)
+
+    fun encode(bytes: ByteArray): String = codec.encode(bytes)
+
+    fun encodeToBytes(bytes: ByteArray): ByteArray = codec.encodeToByteArray(bytes)
+
+    /** Throws IllegalArgumentException for anything that isn't valid Base64. */
+    fun decode(text: String): ByteArray = codec.decode(text)
 }
 
 internal object BigEndian {

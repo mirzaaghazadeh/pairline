@@ -133,6 +133,11 @@ class NetSwitches(
     /** Mobile data on the data SIM, or null if Android won't say. */
     @SuppressLint("MissingPermission") // ACCESS_NETWORK_STATE is enough for isDataEnabled
     private fun mobileData(): Boolean? = runCatching {
+        // Android 7 (the older-phones build, D-112) has no isDataEnabled for apps; read the setting it's kept in.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return android.provider.Settings.Global.getInt(context.contentResolver, "mobile_data", -1)
+                .takeIf { it >= 0 }?.let { it == 1 }
+        }
         val tm = context.getSystemService(TelephonyManager::class.java) ?: return null
         val sub = SubscriptionManager.getDefaultDataSubscriptionId()
         (if (sub != SubscriptionManager.INVALID_SUBSCRIPTION_ID) tm.createForSubscriptionId(sub) else tm).isDataEnabled

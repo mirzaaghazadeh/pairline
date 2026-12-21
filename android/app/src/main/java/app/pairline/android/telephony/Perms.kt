@@ -16,12 +16,14 @@ object Perms {
 
     val SMS = listOf(Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS)
 
-    val PHONE = listOf(
-        Manifest.permission.READ_PHONE_STATE,
-        Manifest.permission.READ_PHONE_NUMBERS,
-        Manifest.permission.CALL_PHONE,
-        Manifest.permission.ANSWER_PHONE_CALLS,
-    )
+    val PHONE: List<String> = buildList {
+        add(Manifest.permission.READ_PHONE_STATE)
+        // These two arrived in Android 8. The older-phones build also runs on Android 7 (D-112), which doesn't know
+        // them and would report them as never granted.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) add(Manifest.permission.READ_PHONE_NUMBERS)
+        add(Manifest.permission.CALL_PHONE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) add(Manifest.permission.ANSWER_PHONE_CALLS)
+    }
 
     /** Reading for history and caller numbers; writing only to delete calls the user deletes on the iPhone (D-043). */
     val CALL_LOG = listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG)

@@ -3,6 +3,7 @@ package app.pairline.android.update
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.os.Build
 import android.os.storage.StorageManager
 import android.provider.Settings
 import androidx.core.content.edit
@@ -116,7 +117,7 @@ class UpdateManager(private val context: Context) {
                 val now = System.currentTimeMillis()
                 prefs.edit { putLong(LAST_ATTEMPT, now) }
                 val failure: UpdateFailure? = try {
-                    val latest = ReleasePicker.latest(GitHubClient.releases())
+                    val latest = ReleasePicker.latest(GitHubClient.releases(), legacy = BuildConfig.LEGACY)
                     prefs.edit {
                         putLong(LAST_CHECKED, now)
                         remove(LAST_ERROR)
@@ -161,7 +162,7 @@ class UpdateManager(private val context: Context) {
     /** "Update": asks for "install unknown apps" if needed, then downloads, verifies and opens Android's installer. */
     fun startUpdate() {
         val release = _status.value.available ?: return
-        if (!context.packageManager.canRequestPackageInstalls()) {
+        if (!canInstallApps()) {
             Log.i(TAG, "update needs the install-apps permission")
             // Android may restart the app when the user allows it; remember to carry on afterwards.
             prefs.edit { putLong(WAITING_FOR_PERMISSION, System.currentTimeMillis()) }
@@ -241,9 +242,17 @@ class UpdateManager(private val context: Context) {
 
     /** Whether a failed download was probably a full disk (twice the APK: the cache copy and Android's session). */
     private fun lowOnSpace(apkSize: Long): Boolean = runCatching {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return context.cacheDir.usableSpace < apkSize * 2
         val storage = context.getSystemService(StorageManager::class.java) ?: return false
         storage.getAllocatableBytes(storage.getUuidForPath(context.cacheDir)) < apkSize * 2
     }.getOrDefault(false)
+
+    /**
+     * "Install unknown apps" for Pairline (Android 8+). Android 7 has one phone-wide "Unknown sources" switch instead,
+     * which was on when this app was installed by hand; its installer asks again if it's off (D-112).
+     */
+    private fun canInstallApps(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
 
     private fun fail(reason: UpdateFailure) {
         _flow.value = InstallFlow.Failed(reason)
@@ -261,7 +270,7 @@ class UpdateManager(private val context: Context) {
     fun onResume() {
         val asked = prefs.getLong(WAITING_FOR_PERMISSION, 0)
         val recent = asked > 0 && System.currentTimeMillis() - asked in 0..600_000L
-        if ((_flow.value == InstallFlow.NeedsPermission || recent) && context.packageManager.canRequestPackageInstalls()) {
+        if ((_flow.value == InstallFlow.NeedsPermission || recent) && canInstallApps()) {
             prefs.edit { remove(WAITING_FOR_PERMISSION) }
             _flow.value = InstallFlow.Idle
             startUpdate()

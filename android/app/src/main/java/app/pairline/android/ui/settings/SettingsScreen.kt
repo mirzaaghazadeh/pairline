@@ -519,6 +519,8 @@ private fun WifiSection(@Suppress("UNUSED_PARAMETER") prefsTick: Int) {
         )
         HorizontalDivider(Modifier.padding(horizontal = 16.dp))
         PhoneHotspotRow(phoneHotspot)
+        // Pairline's own hotspot needs Android 8 (D-112).
+        if (!hotspot.supported) return@SectionCard
         HorizontalDivider(Modifier.padding(horizontal = 16.dp))
         // Pairline's own hotspot has no internet, so it waits behind this row (D-061), opened while it runs.
         val on = hotspotState as? HotspotState.On

@@ -78,6 +78,16 @@ earlier draft changes what counts as "since the last published release"), run
 of the notes above "## Pairline Bridge …" with its output (`gh release edit android-v1.7.0 --notes-file …`).
 5. The first release only: copy the certificate digest into `SECURITY.md` ("Verifying a release").
 
+### Two APKs per release (D-112)
+
+Every release carries `pairline-bridge-<version>.apk` (Android 9+) and `pairline-bridge-<version>-legacy.apk`, the
+same commit built with `-Ppairline.legacy=true` for Android 7 and 8 (and later). Both are signed with the same key,
+covered by one provenance bundle, scanned and compared with the second build separately; the notes give the second one
+its own rows ("Older phones APK SHA-256" and the rest). The update check in the older-phones build takes only the
+`-legacy.apk` and its row; the standard build never reads them. Point people at the `-legacy.apk` only when the
+standard one fails with "There was a problem parsing the package": some phones show a newer Android version than
+they run.
+
 ### Why signing happens outside Gradle
 
 Gradle builds an unsigned APK, and the workflow signs it with `apksigner`. Anyone can build the same unsigned APK

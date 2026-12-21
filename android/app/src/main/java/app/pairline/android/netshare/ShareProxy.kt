@@ -218,7 +218,7 @@ class ShareProxy(
         val value = headers.firstOrNull { it.substringBefore(':').trim().equals("Proxy-Authorization", true) }
             ?.substringAfter(':')?.trim() ?: return false
         if (!value.startsWith("Basic ", ignoreCase = true)) return false
-        val decoded = runCatching { String(java.util.Base64.getDecoder().decode(value.substring(6).trim()), Charsets.UTF_8) }
+        val decoded = runCatching { String(app.pairline.android.protocol.B64.decode(value.substring(6).trim()), Charsets.UTF_8) }
             .getOrNull() ?: return false
         return constantTimeEquals(decoded, "$username:$password")
     }

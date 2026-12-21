@@ -62,11 +62,18 @@ object SystemActions {
     }
 
     fun openNotificationSettings(context: Context) {
-        start(
-            context,
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-        )
+        // Android 7 has no per-app notification screen to open directly (D-112); its App info screen has the switch.
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        }
+        start(context, intent)
     }
+
+    /** App info › Battery › "Restrict background activity" (Android 9+): Android then stops the link in the background. */
+    fun isBackgroundRestricted(context: Context): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+        context.getSystemService(android.app.ActivityManager::class.java)?.isBackgroundRestricted == true
 
     fun isIgnoringBatteryOptimizations(context: Context): Boolean =
         context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true

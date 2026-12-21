@@ -65,6 +65,9 @@ class BridgeHotspot(private val context: Context) {
 
     val bandChoiceSupported: Boolean get() = Build.VERSION.SDK_INT >= 36
 
+    /** Android's local-only hotspot arrived in Android 8; the older-phones build also runs on 7 (D-112). */
+    val supported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+
     /** Called on the main thread after every state change. */
     fun addListener(listener: () -> Unit) {
         synchronized(listeners) { listeners += listener }
@@ -93,13 +96,14 @@ class BridgeHotspot(private val context: Context) {
     @SuppressLint("MissingPermission") // checked just below
     fun start(band: String) = main.post {
         val wm = wifi ?: return@post set(HotspotState.Failed(HotspotFailure.GENERIC))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return@post set(HotspotState.Failed(HotspotFailure.GENERIC))
         if (reservation != null || _state.value == HotspotState.Starting) return@post
         if (!Perms.allGranted(context, requiredPermissions())) return@post set(HotspotState.Failed(HotspotFailure.PERMISSION))
         if (needsLocationOn()) return@post set(HotspotState.Failed(HotspotFailure.LOCATION_OFF))
         set(HotspotState.Starting)
         try {
             if (Build.VERSION.SDK_INT >= 36 && band != "auto" && startWithBand(wm, band)) return@post
-            wm.startLocalOnlyHotspot(callback, main)
+            wm.startLocalOnlyHotspot(callback(), main)
         } catch (e: SecurityException) {
             Log.w(TAG, "hotspot refused", e)
             set(HotspotState.Failed(HotspotFailure.PERMISSION))
@@ -110,7 +114,7 @@ class BridgeHotspot(private val context: Context) {
     }
 
     fun stop() = main.post {
-        reservation?.close()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) reservation?.close()
         reservation = null
         if (_state.value != HotspotState.Off) {
             Log.i(TAG, "hotspot stopped")
@@ -125,7 +129,7 @@ class BridgeHotspot(private val context: Context) {
             put(if (band == "5") SoftApConfiguration.BAND_5GHZ else SoftApConfiguration.BAND_2GHZ, 0)
         }
         val config = SoftApConfiguration.Builder().setChannels(channels).build()
-        wm.startLocalOnlyHotspotWithConfiguration(config, { main.post(it) }, callback)
+        wm.startLocalOnlyHotspotWithConfiguration(config, { main.post(it) }, callback())
         true
     } catch (e: Exception) {
         // Unsupported band on this phone, or a stricter permission check: let Android pick instead.
@@ -133,7 +137,14 @@ class BridgeHotspot(private val context: Context) {
         false
     }
 
-    private val callback = object : WifiManager.LocalOnlyHotspotCallback() {
+    // Made on first use: its class is Android 8+, and this object exists on Android 7 too (D-112).
+    private var hotspotCallback: HotspotCallback? = null
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun callback(): HotspotCallback = hotspotCallback ?: HotspotCallback().also { hotspotCallback = it }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private inner class HotspotCallback : WifiManager.LocalOnlyHotspotCallback() {
         override fun onStarted(r: WifiManager.LocalOnlyHotspotReservation) {
             reservation = r
             val on = describe(r)
@@ -169,6 +180,7 @@ class BridgeHotspot(private val context: Context) {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun describe(r: WifiManager.LocalOnlyHotspotReservation): HotspotState.On? {
         if (Build.VERSION.SDK_INT >= 30) {
             val c = r.softApConfiguration

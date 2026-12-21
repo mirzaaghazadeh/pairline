@@ -36,6 +36,8 @@ data class CapsInput(
     val callScreen: Boolean = false,
     /** "Photos for the iPhone" is on and photo access is given (D-088). */
     val photos: Boolean = false,
+    /** Android's API level. The older-phones build also runs on Android 7 and 8 (API 24–27, D-112). */
+    val sdk: Int = 28,
 )
 
 /**
@@ -59,7 +61,10 @@ object CapsCalculator {
         }
         if (input.hasCalling) {
             if (phoneState) caps += Caps.CALL_OBSERVE
-            if (phoneState && has(Manifest.permission.ANSWER_PHONE_CALLS)) caps += Caps.CALL_CONTROL
+            // Before Android 9 a call is ended through the phone app, which checks CALL_PHONE (D-112); answering
+            // then needs Android 8's ANSWER_PHONE_CALLS, and on Android 7 the bridge says it can't.
+            val control = if (input.sdk >= 28) Manifest.permission.ANSWER_PHONE_CALLS else Manifest.permission.CALL_PHONE
+            if (phoneState && has(control)) caps += Caps.CALL_CONTROL
             if (has(Manifest.permission.CALL_PHONE)) caps += Caps.CALL_DIAL
             if (has(Manifest.permission.CALL_PHONE) && phoneState) caps += Caps.CALL_VOICEMAIL
             if (input.inCallService) {
@@ -67,7 +72,8 @@ object CapsCalculator {
                 caps += Caps.CALL_AUDIO
                 caps += Caps.CALL_HOLD
             }
-            if (has(Manifest.permission.CALL_PHONE) && phoneState) caps += Caps.USSD
+            // TelephonyManager.sendUssdRequest arrived in Android 8.
+            if (has(Manifest.permission.CALL_PHONE) && phoneState && input.sdk >= 26) caps += Caps.USSD
             if (input.mediaListen && phoneState) {
                 caps += Caps.CALL_MEDIA
                 if (input.mediaTalk) caps += Caps.CALL_MEDIA_TALK

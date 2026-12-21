@@ -56,9 +56,11 @@ object TalkPrompt {
             return
         }
         val r = LocaleHelper.wrap(context).resources
-        context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-            NotificationChannel(CHANNEL, r.getString(R.string.talk_reminder_channel), NotificationManager.IMPORTANCE_DEFAULT),
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
+                NotificationChannel(CHANNEL, r.getString(R.string.talk_reminder_channel), NotificationManager.IMPORTANCE_DEFAULT),
+            )
+        }
         val open = PendingIntent.getActivity(
             context,
             ID,

@@ -65,7 +65,8 @@ object PairingNotification {
         }
         val manager = NotificationManagerCompat.from(app)
         if (stage == Pairing.IDLE) return manager.cancel(ID)
-        app.getSystemService(NotificationManager::class.java)?.let { system ->
+        // Channels are Android 8+ (the older-phones build also runs on 7, D-112).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.getSystemService(NotificationManager::class.java)?.let { system ->
             system.deleteNotificationChannel(OLD_CHANNEL)
             system.createNotificationChannel(
                 NotificationChannel(CHANNEL, app.getString(R.string.pair_channel), NotificationManager.IMPORTANCE_HIGH).apply {

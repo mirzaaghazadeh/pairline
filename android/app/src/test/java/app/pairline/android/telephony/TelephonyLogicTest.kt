@@ -8,7 +8,9 @@ import android.telecom.Call
 import android.telecom.DisconnectCause
 import app.pairline.android.protocol.Caps
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TelephonyLogicTest {
@@ -41,12 +43,28 @@ class TelephonyLogicTest {
         usage: Boolean = false,
         screen: Boolean = false,
         photos: Boolean = false,
+        sdk: Int = 28,
     ) = CapsCalculator.compute(
         CapsInput(
             granted, messaging, calling, sims, inCall, add, listen, talk, share, wifi, link, switches, smsWrite, tools,
-            mirror, usage, screen, photos,
+            mirror, usage, screen, photos, sdk,
         ),
     )
+
+    @Test
+    fun olderPhonesEndCallsWithCallPhoneAndRunUssdFromAndroid8() {
+        // D-112: Android 7 knows neither ANSWER_PHONE_CALLS nor READ_PHONE_NUMBERS, so they're never granted there.
+        val android7 = everything - Manifest.permission.ANSWER_PHONE_CALLS - Manifest.permission.READ_PHONE_NUMBERS
+        val seven = caps(granted = android7, sdk = 24)
+        assertTrue(Caps.CALL_CONTROL in seven)
+        assertFalse(Caps.USSD in seven)
+        val eight = caps(sdk = 26)
+        assertTrue(Caps.CALL_CONTROL in eight)
+        assertTrue(Caps.USSD in eight)
+        assertFalse(Caps.CALL_CONTROL in caps(granted = android7 - Manifest.permission.CALL_PHONE, sdk = 27))
+        // Android 9+ still needs ANSWER_PHONE_CALLS for it.
+        assertFalse(Caps.CALL_CONTROL in caps(granted = everything - Manifest.permission.ANSWER_PHONE_CALLS))
+    }
 
     @Test
     fun allPermissionsSingleSim() {
