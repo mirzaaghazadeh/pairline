@@ -1,7 +1,7 @@
 name: Android rebuild
 
-# A second, independent build of a commit's unsigned release APK on its own fresh runner, for the reproducible-build
-# check (D-100). android-release.yml runs it next to the release build; android-release-checks.yml runs it for a
+# A second, independent build of a commit's unsigned release APKs on its own fresh runner, for the reproducible-build
+# check (D-100): the standard one and, for commits that have it, the older-phones one (D-112). android-release.yml runs it next to the release build; android-release-checks.yml runs it for a
 # release that already exists; it can also run by hand for any commit or tag. It signs and publishes nothing: it
 # reads the repo and keeps the APK as the artifact "rebuilt-unsigned-apk".
 #
@@ -61,18 +61,31 @@ jobs:
           if [ -n "$ndk" ]; then [ -d "$ANDROID_HOME/ndk/$ndk" ] || yes | "$sdk" "ndk;$ndk" > /dev/null; fi
           if [ -n "$cmake" ]; then [ -d "$ANDROID_HOME/cmake/$cmake" ] || yes | "$sdk" "cmake;$cmake" > /dev/null; fi
 
-      - name: Build the unsigned release APK
-        run: ./gradlew --no-daemon --no-build-cache assembleRelease
-
-      # The release workflow aligns the APK before signing it; do the same, so only the signature can differ.
-      - name: Align it like the release
+      # Like android-release.yml: the standard APK, then the older-phones one after a clean.
+      - name: Build the unsigned release APKs
         run: |
-          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign" -P 16 -f 4 \
-            app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/rebuilt-unsigned.apk"
-          sha256sum "$RUNNER_TEMP/rebuilt-unsigned.apk" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$RUNNER_TEMP/unsigned"
+          ./gradlew --no-daemon --no-build-cache assembleRelease
+          mv app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/unsigned/standard.apk"
+          if grep -q 'pairline.legacy' app/build.gradle.kts; then
+            ./gradlew --no-daemon --no-build-cache clean assembleRelease -Ppairline.legacy=true
+            mv app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/unsigned/legacy.apk"
+          fi
+
+      # The release workflow aligns the APKs before signing them; do the same, so only the signature can differ.
+      - name: Align them like the release
+        run: |
+          zipalign="$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign"
+          "$zipalign" -P 16 -f 4 "$RUNNER_TEMP/unsigned/standard.apk" "$RUNNER_TEMP/rebuilt-unsigned.apk"
+          if [ -f "$RUNNER_TEMP/unsigned/legacy.apk" ]; then
+            "$zipalign" -P 16 -f 4 "$RUNNER_TEMP/unsigned/legacy.apk" "$RUNNER_TEMP/rebuilt-unsigned-legacy.apk"
+          fi
+          sha256sum "$RUNNER_TEMP"/rebuilt-unsigned*.apk | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rebuilt-unsigned-apk
-          path: ${{ runner.temp }}/rebuilt-unsigned.apk
+          path: |
+            ${{ runner.temp }}/rebuilt-unsigned.apk
+            ${{ runner.temp }}/rebuilt-unsigned-legacy.apk
           retention-days: 30

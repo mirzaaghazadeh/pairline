@@ -1,12 +1,14 @@
 name: Android release
 
 # The only way a release APK is made: push a tag android-v<versionName>, e.g. android-v0.1.0.
-# Builds the unsigned release APK from that commit, runs the policy checks, signs it, attests its build
-# provenance, scans it on VirusTotal, and attaches it to a DRAFT GitHub Release with what's new
-# (android/CHANGELOG.md), the contributors, its SHA-256, signing-certificate digest, provenance and VirusTotal
-# report link. Meanwhile a second runner builds the same commit again (android-rebuild.yml); when both are done,
-# the release APK is compared with that rebuild and checked for trackers, and the draft gets those two rows
-# (D-100). A person reviews and publishes the draft. Setup and verification: docs/RELEASING.md and SECURITY.md.
+# Builds two unsigned release APKs from that commit: the standard one (Android 9+) and the older-phones one
+# (pairline-bridge-<version>-legacy.apk, Android 7+, D-112). Runs the policy checks on both, signs both with the same
+# key, attests their build provenance, scans each on VirusTotal, and attaches them to a DRAFT GitHub Release with
+# what's new (android/CHANGELOG.md), the contributors, each one's SHA-256 and VirusTotal report link, the
+# signing-certificate digest and the provenance. Meanwhile a second runner builds the same commit again
+# (android-rebuild.yml); when both are done, each release APK is compared with its rebuild and checked for trackers,
+# and the draft gets those rows (D-100). A person reviews and publishes the draft. Setup and verification:
+# docs/RELEASING.md and SECURITY.md.
 
 on:
   push:
@@ -89,11 +91,20 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: ../.github/scripts/release-notes.sh "$VERSION" CHANGELOG.md > "$RUNNER_TEMP/whatsnew.md"
 
-      - name: Build the unsigned release APK
-        run: ./gradlew --no-daemon --no-build-cache assembleRelease
+      # The standard APK, then the older-phones one (D-112) after a clean, so each is a clean build of the commit.
+      # android-rebuild.yml builds them the same way.
+      - name: Build the unsigned release APKs
+        run: |
+          mkdir -p "$RUNNER_TEMP/unsigned"
+          ./gradlew --no-daemon --no-build-cache assembleRelease
+          mv app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/unsigned/standard.apk"
+          ./gradlew --no-daemon --no-build-cache clean assembleRelease -Ppairline.legacy=true
+          mv app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/unsigned/legacy.apk"
 
       - name: Policy checks
-        run: ../.github/scripts/android-policy-check.sh app/build/outputs/apk/release/app-release-unsigned.apk release
+        run: |
+          ../.github/scripts/android-policy-check.sh "$RUNNER_TEMP/unsigned/standard.apk" release
+          ../.github/scripts/android-policy-check.sh "$RUNNER_TEMP/unsigned/legacy.apk" release
 
       - name: Sign
         env:
@@ -109,13 +120,19 @@ jobs:
           ks="$RUNNER_TEMP/release.p12"
           trap 'rm -f "$ks"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ks"
-          "$bt/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
-          # --alignment-preserved keeps zipalign's layout. Without it apksigner pads every stored entry again in its
-          # own way, which no rebuild plus a copied signature can reproduce byte for byte (D-100).
-          "$bt/apksigner" sign \
-            --ks "$ks" --ks-type PKCS12 --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass env:KEYSTORE_PASSWORD --alignment-preserved \
-            --out "$RUNNER_TEMP/pairline-bridge-$VERSION.apk" "$RUNNER_TEMP/aligned.apk"
+          # apksigner picks the signature schemes from each APK's minSdk: v3 for the standard APK, v2 and v3 for the
+          # older-phones one, since Android 7 and 8 can't read v3 alone (D-112).
+          for kind in standard legacy; do
+            out="$RUNNER_TEMP/pairline-bridge-$VERSION.apk"
+            if [ "$kind" = legacy ]; then out="$RUNNER_TEMP/pairline-bridge-$VERSION-legacy.apk"; fi
+            "$bt/zipalign" -P 16 -f 4 "$RUNNER_TEMP/unsigned/$kind.apk" "$RUNNER_TEMP/aligned-$kind.apk"
+            # --alignment-preserved keeps zipalign's layout. Without it apksigner pads every stored entry again in its
+            # own way, which no rebuild plus a copied signature can reproduce byte for byte (D-100).
+            "$bt/apksigner" sign \
+              --ks "$ks" --ks-type PKCS12 --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KEYSTORE_PASSWORD --alignment-preserved \
+              --out "$out" "$RUNNER_TEMP/aligned-$kind.apk"
+          done
 
       - name: Verify the signature and alignment
         run: |
@@ -128,6 +145,14 @@ jobs:
           cert="$(sed -n 's/^.*Signer.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | head -1)"
           if [ -z "$cert" ]; then echo "::error::Couldn't read the signing certificate digest"; exit 1; fi
           echo "CERT=$cert" >> "$GITHUB_ENV"
+          # The older-phones APK: same alignment, same certificate, and a signature Android 7 can read (D-112).
+          legacy="$RUNNER_TEMP/pairline-bridge-$VERSION-legacy.apk"
+          "$bt/zipalign" -c -P 16 4 "$legacy"
+          "$bt/apksigner" verify --verbose --print-certs "$legacy" | tee "$RUNNER_TEMP/certs-legacy.txt"
+          grep -q '^Verified using v2 scheme (APK Signature Scheme v2): true' "$RUNNER_TEMP/certs-legacy.txt" ||
+            { echo "::error::The older-phones APK has no v2 signature"; exit 1; }
+          legacy_cert="$(sed -n 's/^.*Signer.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs-legacy.txt" | head -1)"
+          if [ "$legacy_cert" != "$cert" ]; then echo "::error::The two APKs have different certificates"; exit 1; fi
 
       # Signed build provenance (D-100): a statement that this exact APK (by its SHA-256) was built by this workflow
       # from this commit, signed through Sigstore with this run's GitHub identity and recorded in Sigstore's public
@@ -136,7 +161,9 @@ jobs:
         id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: ${{ runner.temp }}/pairline-bridge-${{ env.VERSION }}.apk
+          subject-path: |
+            ${{ runner.temp }}/pairline-bridge-${{ env.VERSION }}.apk
+            ${{ runner.temp }}/pairline-bridge-${{ env.VERSION }}-legacy.apk
 
       - name: Keep the attestation bundle for the release
         env:
@@ -150,6 +177,8 @@ jobs:
           VT_API_KEY: ${{ secrets.VT_API_KEY }}
         run: |
           ../.github/scripts/virustotal-scan.sh "$RUNNER_TEMP/pairline-bridge-$VERSION.apk" "$RUNNER_TEMP/virustotal.md"
+          ../.github/scripts/virustotal-scan.sh "$RUNNER_TEMP/pairline-bridge-$VERSION-legacy.apk" \
+            "$RUNNER_TEMP/virustotal-legacy.md"
 
       - name: Write release notes
         env:
@@ -159,6 +188,9 @@ jobs:
           cert="$CERT"
           vt="$(cat "$RUNNER_TEMP/virustotal.md")"
           sum="$(sha256sum "$apk" | cut -d' ' -f1)"
+          legacy_name="pairline-bridge-$VERSION-legacy.apk"
+          vt_legacy="$(cat "$RUNNER_TEMP/virustotal-legacy.md")"
+          sum_legacy="$(sha256sum "$RUNNER_TEMP/$legacy_name" | cut -d' ' -f1)"
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           provenance="[signed by GitHub Actions]($ATTESTATION_URL) for this run and commit; check it with"
           provenance="$provenance \`gh attestation verify pairline-bridge-$VERSION.apk --repo $GITHUB_REPOSITORY\`"
@@ -179,6 +211,12 @@ jobs:
             echo "| VirusTotal | $vt |"
             echo "| Reproducible build | $pending |"
             echo "| Trackers | $pending |"
+            # The app's update check reads "Older phones APK SHA-256" in the older-phones build only (D-112).
+            echo "| Older phones APK | \`$legacy_name\`: the same app for phones that can't install the one above (Android 7 and 8, including phones that show a newer version than they run); Android 7 can't answer calls or run USSD codes from the iPhone, and neither has Pairline's own hotspot |"
+            echo "| Older phones APK SHA-256 | \`$sum_legacy\` |"
+            echo "| Older phones VirusTotal | $vt_legacy |"
+            echo "| Older phones reproducible build | $pending |"
+            echo "| Older phones trackers | $pending |"
             echo "| Toolchain | Temurin JDK 17, Gradle wrapper, build-tools $BUILD_TOOLS, NDK $NDK, CMake $CMAKE, ubuntu-24.04 |"
             echo
             echo "How to verify: [SECURITY.md](../../blob/$GITHUB_SHA/SECURITY.md#verifying-a-release)."
@@ -192,9 +230,10 @@ jobs:
         run: |
           prerelease=""
           case "$VERSION" in 0.*) prerelease="--prerelease" ;; esac
-          # The attestation bundle goes along for checking offline (gh attestation verify --bundle). The app's update
-          # check only ever takes pairline-bridge-<version>.apk.
+          # The attestation bundle (both APKs) goes along for checking offline (gh attestation verify --bundle). The
+          # app's update check takes pairline-bridge-<version>.apk, or -legacy.apk in the older-phones build (D-112).
           gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/pairline-bridge-$VERSION.apk" \
+            "$RUNNER_TEMP/pairline-bridge-$VERSION-legacy.apk" \
             "$RUNNER_TEMP/pairline-bridge-$VERSION.apk.sigstore.json" \
             --draft $prerelease --verify-tag \
             --title "Pairline Bridge $VERSION (Android)" \
@@ -204,7 +243,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pairline-bridge-${{ env.VERSION }}
-          path: ${{ runner.temp }}/pairline-bridge-${{ env.VERSION }}.apk
+          path: |
+            ${{ runner.temp }}/pairline-bridge-${{ env.VERSION }}.apk
+            ${{ runner.temp }}/pairline-bridge-${{ env.VERSION }}-legacy.apk
           retention-days: 90
 
   # Compares the release APK with the second build and looks for trackers (D-100). Third-party code (apksigcopier)
@@ -221,6 +262,8 @@ jobs:
     outputs:
       reproducible: ${{ steps.cells.outputs.reproducible }}
       trackers: ${{ steps.cells.outputs.trackers }}
+      reproducible_legacy: ${{ steps.cells.outputs.reproducible_legacy }}
+      trackers_legacy: ${{ steps.cells.outputs.trackers_legacy }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -249,24 +292,40 @@ jobs:
         run: |
           apk="$RUNNER_TEMP/release/pairline-bridge-$VERSION.apk"
           rebuild_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          legacy="$RUNNER_TEMP/release/pairline-bridge-$VERSION-legacy.apk"
           if [ "$REBUILD_RESULT" = success ]; then
             .github/scripts/reproducible-check.sh "$apk" "$RUNNER_TEMP/rebuilt/rebuilt-unsigned.apk" "$rebuild_url" \
               "$RUNNER_TEMP/reproducible.md"
+            .github/scripts/reproducible-check.sh "$legacy" "$RUNNER_TEMP/rebuilt/rebuilt-unsigned-legacy.apk" \
+              "$rebuild_url" "$RUNNER_TEMP/reproducible-legacy.md"
           else
             echo "not checked ([the second build]($rebuild_url) failed)" > "$RUNNER_TEMP/reproducible.md"
+            cp "$RUNNER_TEMP/reproducible.md" "$RUNNER_TEMP/reproducible-legacy.md"
             echo "::warning title=Reproducible build::The second build failed, so the release wasn't compared with it."
           fi
 
       - name: Trackers
-        run: python3 -I .github/scripts/trackers-scan.py "$RUNNER_TEMP/release/pairline-bridge-$VERSION.apk" "$RUNNER_TEMP/trackers.md"
+        run: |
+          python3 -I .github/scripts/trackers-scan.py "$RUNNER_TEMP/release/pairline-bridge-$VERSION.apk" "$RUNNER_TEMP/trackers.md"
+          python3 -I .github/scripts/trackers-scan.py "$RUNNER_TEMP/release/pairline-bridge-$VERSION-legacy.apk" \
+            "$RUNNER_TEMP/trackers-legacy.md"
 
       - name: Results
         id: cells
         run: |
           reproducible="$(cat "$RUNNER_TEMP/reproducible.md")"
           trackers="$(cat "$RUNNER_TEMP/trackers.md")"
-          { echo "reproducible=$reproducible"; echo "trackers=$trackers"; } >> "$GITHUB_OUTPUT"
-          { echo "**Reproducible build:** $reproducible"; echo; echo "**Trackers:** $trackers"; } >> "$GITHUB_STEP_SUMMARY"
+          reproducible_legacy="$(cat "$RUNNER_TEMP/reproducible-legacy.md")"
+          trackers_legacy="$(cat "$RUNNER_TEMP/trackers-legacy.md")"
+          {
+            echo "reproducible=$reproducible"; echo "trackers=$trackers"
+            echo "reproducible_legacy=$reproducible_legacy"; echo "trackers_legacy=$trackers_legacy"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "**Reproducible build:** $reproducible"; echo; echo "**Trackers:** $trackers"; echo
+            echo "**Older phones reproducible build:** $reproducible_legacy"; echo
+            echo "**Older phones trackers:** $trackers_legacy"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   notes:
     name: Fill in the draft's pending rows
@@ -282,6 +341,8 @@ jobs:
       CHECK_RESULT: ${{ needs.check.result }}
       REPRODUCIBLE: ${{ needs.check.outputs.reproducible }}
       TRACKERS: ${{ needs.check.outputs.trackers }}
+      REPRODUCIBLE_LEGACY: ${{ needs.check.outputs.reproducible_legacy }}
+      TRACKERS_LEGACY: ${{ needs.check.outputs.trackers_legacy }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -293,8 +354,14 @@ jobs:
           failed="not checked ([the check]($run_url) failed)"
           if [ "$CHECK_RESULT" != success ] || [ -z "$REPRODUCIBLE" ]; then REPRODUCIBLE="$failed"; fi
           if [ "$CHECK_RESULT" != success ] || [ -z "$TRACKERS" ]; then TRACKERS="$failed"; fi
+          if [ "$CHECK_RESULT" != success ] || [ -z "$REPRODUCIBLE_LEGACY" ]; then REPRODUCIBLE_LEGACY="$failed"; fi
+          if [ "$CHECK_RESULT" != success ] || [ -z "$TRACKERS_LEGACY" ]; then TRACKERS_LEGACY="$failed"; fi
           gh release view "$GITHUB_REF_NAME" --json body --jq .body > "$RUNNER_TEMP/old.md"
-          .github/scripts/notes-row.sh "$RUNNER_TEMP/old.md" "Reproducible build" "$REPRODUCIBLE" VirusTotal > "$RUNNER_TEMP/mid.md"
-          .github/scripts/notes-row.sh "$RUNNER_TEMP/mid.md" "Trackers" "$TRACKERS" "Reproducible build" > "$RUNNER_TEMP/new.md"
+          .github/scripts/notes-row.sh "$RUNNER_TEMP/old.md" "Reproducible build" "$REPRODUCIBLE" VirusTotal > "$RUNNER_TEMP/a.md"
+          .github/scripts/notes-row.sh "$RUNNER_TEMP/a.md" "Trackers" "$TRACKERS" "Reproducible build" > "$RUNNER_TEMP/b.md"
+          .github/scripts/notes-row.sh "$RUNNER_TEMP/b.md" "Older phones reproducible build" "$REPRODUCIBLE_LEGACY" \
+            "Older phones VirusTotal" > "$RUNNER_TEMP/c.md"
+          .github/scripts/notes-row.sh "$RUNNER_TEMP/c.md" "Older phones trackers" "$TRACKERS_LEGACY" \
+            "Older phones reproducible build" > "$RUNNER_TEMP/new.md"
           diff "$RUNNER_TEMP/old.md" "$RUNNER_TEMP/new.md" || true
           gh release edit "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/new.md"

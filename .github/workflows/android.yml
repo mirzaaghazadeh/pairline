@@ -78,6 +78,10 @@ jobs:
       - name: Network code stays in update/, link/wifi/ and netshare/ (D-041)
         run: ../.github/scripts/network-code-check.sh
 
+      # The older-phones build (D-112): lint at its Android 7 minimum keeps newer APIs behind version checks.
+      - name: Lint the older-phones build
+        run: ./gradlew lint -Ppairline.legacy=true
+
       - name: Upload debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
