@@ -180,7 +180,7 @@ struct SettingsTab: View {
                         Image(systemName: "iphone.gen2.radiowaves.left.and.right")
                     }
                     Spacer()
-                    LinkStatusPill(phase: app.real.phase, isDirect: app.real.isDirect)
+                    LinkStatusPill(phase: app.real.phase, isDirect: app.real.isDirect, access: purchases.access)
                 }
                 // One way in: the flow asks whether the Android phone is here (scan its code) or somewhere else (pair
                 // over the internet). Both end in the same pairing; Cloud mode is the same either way.

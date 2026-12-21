@@ -2197,3 +2197,25 @@ phones it already serves.
   Unit tests and lint pass for both builds. Unknowns: whether such phones can advertise over Bluetooth LE (otherwise
   they link over the same Wi-Fi network), and how the screens look on a 2.8-inch screen.
 - Released as Pairline Bridge 1.11.0. 1.10.0 never got a release, so 1.11.0 also brings its changes.
+
+### D-113 — A purchase Apple confirmed unlocks even when StoreKit fails after it (2026-12-21)
+
+A TestFlight tester tapped "Start 7-day free trial", Apple's sheet said "You're all set. Your purchase was
+successful.", and Pairline stayed locked; trying again said "StoreKit.StoreKitError 1". Three faults, all fixed:
+
+- **StoreKit's `systemError` (code 1) after Apple's confirmation.** The purchase call threw after the App Store had
+  completed it, and Pairline only re-read the Apple Account's purchases on success, so the trial stayed invisible
+  until Restore Purchases. Now every failed purchase reads `Transaction.currentEntitlements` again, and a product the
+  account now owns counts as bought.
+- **The cause was lost.** `systemError` carries the real error as its payload; bridged to `NSError` it has no
+  `userInfo`, so D-079's `NSUnderlyingErrorKey` logging recorded only "StoreKit.StoreKitError 1" (checked on the Mac:
+  the bridged error's `userInfo` is empty). The payload and up to two errors under it now go into the diagnostics log
+  and into the message the user sees, e.g. "StoreKit.StoreKitError 1 ← ASDErrorDomain 500".
+- **"Trial ended" before any trial.** After the free first sync (D-069) the link is locked while the trial hasn't
+  started, and the Bridge screen's pill said "Trial ended" next to the banner "Start your free week to connect.".
+  The pill now says "Free trial not started" there, and the card below it offers the free week instead of saying the
+  trial ended. No new strings: both texts already existed in all four languages.
+
+What to tell a tester in the meantime: purchases in TestFlight are never charged, so "Buy now" unlocks Full Access for
+free; if a purchase says it worked and Pairline stays locked, Settings › Restore Purchases reads it from the account.
+

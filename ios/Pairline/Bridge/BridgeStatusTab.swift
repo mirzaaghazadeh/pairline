@@ -87,7 +87,7 @@ struct BridgeStatusTab: View {
         VStack(spacing: 14) {
             TwoPhonesIllustration(state: illustrationState, height: 112)
                 .padding(.horizontal, 28)
-            LinkStatusPill(phase: bridge.phase, isDemo: bridge.isDemo, isDirect: bridge.isDirect)
+            LinkStatusPill(phase: bridge.phase, isDemo: bridge.isDemo, isDirect: bridge.isDirect, access: purchases.access)
             VStack(spacing: 4) {
                 Text(verbatim: bridge.deviceInfo?.name ?? String(localized: "Bridge phone"))
                     .font(.title2.weight(.bold))
@@ -471,6 +471,13 @@ struct BridgeStatusTab: View {
                     .buttonStyle(PrimaryButtonStyle())
                 Button("Explore the demo") { app.enterDemo() }
                     .buttonStyle(SecondaryButtonStyle())
+            case .locked where purchases.access == .notStarted:
+                // After the free first sync (D-069): the trial hasn't started yet (D-113).
+                Text("Link paused").font(.headline)
+                Text("Start your free week to connect.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                Button("Start 7-day free trial") { app.showPaywall = true }
+                    .buttonStyle(PrimaryButtonStyle())
             case .locked:
                 Text("Link paused").font(.headline)
                 Text("Your free trial has ended, so this iPhone stopped connecting to the bridge phone. Your synced messages are still here.")

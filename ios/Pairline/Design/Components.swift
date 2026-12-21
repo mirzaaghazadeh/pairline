@@ -221,6 +221,8 @@ struct LinkStatusPill: View {
     var isDemo = false
     /// The live session is remote mode's direct connection (D-092).
     var isDirect = false
+    /// Says why the link is locked: before the free week, or after it (D-113).
+    var access: AccessState?
     @State private var pulse = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -237,10 +239,10 @@ struct LinkStatusPill: View {
 
     var label: Text {
         if isDemo, phase == .connected, !DebugSettings.marketingScreenshots { return Text("Demo bridge") }
-        return LinkStatusPill.title(for: phase, isDirect: isDirect)
+        return LinkStatusPill.title(for: phase, isDirect: isDirect, access: access)
     }
 
-    static func title(for phase: LinkPhase, isDirect: Bool = false) -> Text {
+    static func title(for phase: LinkPhase, isDirect: Bool = false, access: AccessState? = nil) -> Text {
         switch phase {
         case .connected: return isDirect ? Text("Direct connection") : Text("Connected")
         case .remote: return Text("Via Cloud mode")
@@ -248,7 +250,8 @@ struct LinkStatusPill: View {
         case .securing: return Text("Securing the link…")
         case .pairing: return Text("Pairing…")
         case .waiting: return Text("Reconnecting soon…")
-        case .locked: return Text("Trial ended")
+        // After the free first sync (D-069) the link waits for the trial: it hasn't ended, it hasn't started (D-113).
+        case .locked: return access == .notStarted ? Text("Free trial not started") : Text("Trial ended")
         case .bluetoothOff: return Text("Bluetooth is off")
         case .bluetoothUnauthorized: return Text("Bluetooth not allowed")
         case .bluetoothUnsupported: return Text("Bluetooth unavailable")

@@ -30,6 +30,7 @@ final class StoreKitTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        if #available(iOS 17.0, *) { try? await session.setSimulatedError(nil, forAPI: .purchase) }
         session.clearTransactions()
     }
 
@@ -179,5 +180,38 @@ final class StoreKitTests: XCTestCase {
             await manager.refresh()
         }
         XCTAssertNotEqual(manager.access, .purchased)
+    }
+
+    /// Apple completed the purchase but StoreKit failed on the iPhone right after (D-113, a TestFlight tester's
+    /// systemError): the app reads the Apple Account's purchases again and unlocks without Restore Purchases.
+    func testPurchaseThatWentThroughDespiteAnErrorUnlocks() async throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("Simulated StoreKit errors need iOS 17") }
+        let manager = PurchaseManager(timeStore: MemoryTimeStore())
+        await manager.refresh()
+        XCTAssertEqual(manager.access, .notStarted)
+        // The trial lands in the Apple Account, and the app's own purchase call fails.
+        _ = try await session.buyProduct(identifier: PurchaseManager.trialID)
+        try await session.setSimulatedError(.generic(.unknown), forAPI: .purchase)
+
+        let started = await manager.startTrial()
+        XCTAssertTrue(started)
+        XCTAssertTrue(manager.access.isTrial, "expected trial, got \(manager.access)")
+        XCTAssertNil(manager.message)
+    }
+
+    /// A purchase that failed and didn't go through still says why, with StoreKit's code.
+    func testFailedPurchaseSaysWhy() async throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("Simulated StoreKit errors need iOS 17") }
+        let manager = PurchaseManager(timeStore: MemoryTimeStore())
+        try await session.setSimulatedError(.generic(.unknown), forAPI: .purchase)
+
+        let bought = await manager.buyFull()
+        XCTAssertFalse(bought)
+        XCTAssertNotEqual(manager.access, .purchased)
+        // The test session delivers a simulated error as StoreKit's systemError with its own cause under it
+        // ("StoreKit.StoreKitError 1 ← ASDErrorDomain 537"), the shape the tester's iPhone gave (D-113).
+        let message = manager.message ?? "no message"
+        XCTAssertTrue(message.contains("(StoreKit.StoreKitError "), message)
+        XCTAssertTrue(message.contains(" ← "), "the cause under StoreKit's error is named: \(message)")
     }
 }

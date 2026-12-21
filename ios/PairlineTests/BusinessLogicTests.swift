@@ -1,3 +1,5 @@
+import StoreKit
+import SwiftUI
 import XCTest
 @testable import Pairline
 
@@ -190,5 +192,34 @@ final class TextHelpersTests: XCTestCase {
     func testLinkDetection() {
         let attributed = LinkDetector.attributed("Track: https://example.com/t/8K2Q today")
         XCTAssertTrue(attributed.runs.contains { $0.link?.host == "example.com" })
+    }
+}
+
+/// A TestFlight tester's trial purchase (D-113): Apple said "You're all set", StoreKit then failed with systemError,
+/// and the link stayed locked under a pill that said "Trial ended" before any trial had started.
+@MainActor
+final class PurchaseFailureTests: XCTestCase {
+    /// StoreKit's systemError carries its cause as a payload, which bridging to NSError drops; the log and the message
+    /// now name it.
+    func testSystemErrorNamesItsCause() {
+        let inner = NSError(domain: "ASDErrorDomain", code: 500,
+                            userInfo: [NSUnderlyingErrorKey: NSError(domain: "AMSErrorDomain", code: 301)])
+        let error = StoreKit.StoreKitError.systemError(inner)
+        XCTAssertEqual(PurchaseManager.causes(of: error).map(\.domain), ["ASDErrorDomain", "AMSErrorDomain"])
+        XCTAssertTrue(PurchaseManager.describe(error).contains("StoreKit.StoreKitError 1 ← ASDErrorDomain 500 ← AMSErrorDomain 301"))
+    }
+
+    func testOtherErrorsKeepTheirUnderlyingError() {
+        let error = NSError(domain: "SKInternalErrorDomain", code: 14,
+                            userInfo: [NSUnderlyingErrorKey: NSError(domain: "AMSErrorDomain", code: 2)])
+        XCTAssertEqual(PurchaseManager.causes(of: error).map(\.code), [2])
+        XCTAssertTrue(PurchaseManager.causes(of: StoreKit.StoreKitError.unknown).isEmpty)
+    }
+
+    /// After the free first sync (D-069) the link is locked before the trial: the pill says the trial hasn't started.
+    func testLockedPillSaysWhetherTheTrialStarted() {
+        XCTAssertEqual(LinkStatusPill.title(for: .locked, access: .notStarted), Text("Free trial not started"))
+        XCTAssertEqual(LinkStatusPill.title(for: .locked, access: .expired(endedAt: .now)), Text("Trial ended"))
+        XCTAssertEqual(LinkStatusPill.title(for: .locked), Text("Trial ended"))
     }
 }

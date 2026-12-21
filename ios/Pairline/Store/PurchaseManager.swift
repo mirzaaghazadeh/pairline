@@ -35,6 +35,8 @@ final class PurchaseManager: ObservableObject {
     private var purchased = false
     private var remotePurchased = false
     private var signedDates: [Date] = []
+    /// Products the Apple Account owns, from the last `refresh()`.
+    private var owned: Set<String> = []
 
     init(timeStore: TrustedTimeStore = KeychainTimeStore(), clock: @escaping () -> Date = Date.init) {
         self.timeStore = timeStore
@@ -116,9 +118,11 @@ final class PurchaseManager: ObservableObject {
         var bought = false
         var boughtRemote = false
         var signed: [Date] = []
+        var ids: Set<String> = []
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result, transaction.revocationDate == nil else { continue }
             signed.append(transaction.signedDate)
+            ids.insert(transaction.productID)
             switch transaction.productID {
             case Self.fullID:
                 bought = true
@@ -138,6 +142,7 @@ final class PurchaseManager: ObservableObject {
         purchased = bought
         remotePurchased = boughtRemote
         signedDates = signed
+        owned = ids
         evaluate()
     }
 
@@ -303,6 +308,14 @@ final class PurchaseManager: ObservableObject {
                 return false
             }
         } catch {
+            // Apple can confirm the purchase ("You're all set") and StoreKit still fail on the iPhone right after: a
+            // TestFlight tester got StoreKit's systemError and stayed locked (D-113). Read what the Apple Account owns
+            // again, so a purchase that went through unlocks now instead of after Restore Purchases.
+            await refresh()
+            if owned.contains(product.id) {
+                log.info("store", "The purchase went through despite the error")
+                return true
+            }
             message = Self.describe(error)
             return false
         }
@@ -312,13 +325,30 @@ final class PurchaseManager: ObservableObject {
     /// "SKInternalErrorDomain error 14", which StoreKit gives when the App Store account can't complete it.
     static func describe(_ error: Error) -> String {
         let ns = error as NSError
-        let underlying = (ns.userInfo[NSUnderlyingErrorKey] as? NSError).map { " ← \($0.domain) \($0.code)" } ?? ""
+        let underlying = causes(of: error).map { " ← \($0.domain) \($0.code)" }.joined()
         log.warning("store", "Purchase failed: \(ns.domain) \(ns.code)\(underlying)")
         if let storeKit = error as? StoreKitError, case .networkError = storeKit {
             return String(localized: "The App Store isn't available right now. Check your connection and try again.")
         }
-        let code = "\(ns.domain) \(ns.code)"
+        let code = "\(ns.domain) \(ns.code)\(underlying)"
         return String(localized: "The App Store couldn't complete this (\(code)). Check that you're signed in under Settings › your name › Media & Purchases and that in-app purchases are allowed in Screen Time, then try again. If it still fails, restart the iPhone.", table: "PhoneTools")
+    }
+
+    /// What went wrong under a StoreKit error, outermost first (at most three). StoreKit's `systemError` (code 1) carries
+    /// it as its payload: bridged to NSError it has no userInfo, so `NSUnderlyingErrorKey` alone lost it (D-113).
+    static func causes(of error: Error) -> [NSError] {
+        var next: NSError?
+        if let storeKit = error as? StoreKitError, case .systemError(let cause) = storeKit {
+            next = cause as NSError
+        } else {
+            next = (error as NSError).userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        var chain: [NSError] = []
+        while let cause = next, chain.count < 3 {
+            chain.append(cause)
+            next = cause.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return chain
     }
 
     /// Restore Purchases: syncs with the App Store (may ask the user to sign in).
